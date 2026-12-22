@@ -1,0 +1,85 @@
+{
+  "name": "legion-2-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ЛЕГИОН-2 — демонстрационное окно на Electron",
+  "author": "LEGION",
+  "main": "src/main.cjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node scripts/build.mjs && electron .",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/settings.test.cjs test/release.test.cjs test/main.test.cjs test/visual-check.cjs",
+    "verify:relaunch": "node test/restart-verify.cjs node_modules/electron/dist/electron.exe",
+    "dist": "node scripts/build.mjs && electron-builder --win nsis --x64 --publish never",
+    "release": "node scripts/release.mjs",
+    "update:download": "node scripts/download-release.mjs",
+    "repo:push": "node scripts/publish-source.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1",
+    "isomorphic-git": "^1.45.16"
+  },
+  "build": {
+    "appId": "com.legion.demo2",
+    "productName": "ЛЕГИОН-2",
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false
+    },
+    "directories": {
+      "output": "release"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "dbnz1978-netizen",
+        "repo": "legion-browser-2",
+        "releaseType": "release"
+      }
+    ],
+    "files": [
+      "package.json",
+      "src/main.cjs",
+      "src/preload.cjs",
+      "src/updater.cjs",
+      "src/settings/**/*",
+      "dist/renderer/index.html",
+      "dist/renderer/styles.css",
+      "dist/renderer/window.cjs",
+      "dist/renderer/settings/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Legion-2-Setup-${version}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ЛЕГИОН-2",
+      "deleteAppDataOnUninstall": false
+    },
+    "asarUnpack": [
+      "dist/renderer/**"
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

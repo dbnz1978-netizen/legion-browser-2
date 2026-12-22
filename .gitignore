@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+updates/
+*.log
+*.tmp
+.DS_Store
+
+# Локальные доступы: никогда не отправлять в репозиторий.
+ТОКЕН*.txt
+РЕЗИПИТОРИЙ.txt

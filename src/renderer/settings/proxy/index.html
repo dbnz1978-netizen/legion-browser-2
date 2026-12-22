@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+  <title>Прокси — настройки ЛЕГИОН-2</title>
+  <link rel="stylesheet" href="../settings.css">
+  <link rel="stylesheet" href="proxy.css">
+</head>
+<body class="proxy-page">
+  <main class="proxy-content">
+    <div class="proxy-title">
+      <div><p class="eyebrow">СЕТЬ</p><h2>Прокси</h2></div>
+      <span class="badge">Только хранение</span>
+    </div>
+    <p class="proxy-intro">Список прокси хранится в настройках. Прокси пока не применяются к вкладкам и сети, соединение не проверяется.</p>
+    <div class="proxy-actions-top">
+      <button class="primary" id="add-proxy" type="button" title="Добавить новую запись">Добавить прокси</button>
+      <button class="secondary" id="save-proxy" type="submit" form="proxy-form" hidden>Сохранить</button>
+      <button class="secondary" id="cancel-proxy" type="button" hidden>Отмена</button>
+      <span id="proxy-summary">Загрузка…</span>
+    </div>
+    <p class="storage-hint">Файл настроек: <code id="storage-path">…</code></p>
+    <div id="proxy-status" role="status" aria-live="polite"></div>
+    <section class="proxy-editor" id="proxy-editor-section" aria-label="Поля записи прокси" hidden>
+      <form id="proxy-form" novalidate>
+        <div class="field-grid">
+          <label for="proxy-type"><span>Тип</span>
+            <select id="proxy-type" name="type">
+              <option value="http">HTTP</option><option value="https">HTTPS</option>
+              <option value="socks4">SOCKS4</option><option value="socks5">SOCKS5</option>
+            </select>
+          </label>
+          <label for="proxy-host"><span>Хост</span><input id="proxy-host" name="host" type="text" autocomplete="off" spellcheck="false" placeholder="Например, 127.0.0.1 или proxy.example.com" required></label>
+          <label for="proxy-port"><span>Порт</span><input id="proxy-port" name="port" type="text" inputmode="numeric" autocomplete="off" placeholder="1–65535" required></label>
+        </div>
+        <div class="field-grid credentials">
+          <label for="proxy-username"><span>Логин <small>необязательно</small></span><input id="proxy-username" name="username" type="text" autocomplete="off" spellcheck="false"></label>
+          <label for="proxy-password"><span>Пароль <small>необязательно</small></span><input id="proxy-password" name="password" type="password" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <button class="primary form-save" id="save-proxy-form" type="submit">Сохранить прокси</button>
+      </form>
+    </section>
+    <div class="proxy-table-shell" tabindex="0" aria-label="Сохранённые прокси">
+      <table class="proxy-table" aria-label="Сохранённые прокси">
+        <thead><tr><th scope="col">Тип</th><th scope="col">Хост</th><th scope="col">Порт</th><th scope="col">Логин</th><th scope="col">Пароль</th><th scope="col">Действия</th></tr></thead>
+        <tbody id="proxy-rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="proxy.cjs"></script>
+</body>
+</html>

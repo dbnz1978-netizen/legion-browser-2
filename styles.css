@@ -1,0 +1,328 @@
+/* Демонстрационная оболочка, доработанная по утверждённым правкам.
+   Кнопки навигации, настроек и поиска — визуальные; управлять можно самим окном. */
+
+:root {
+  --header-background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    radial-gradient(ellipse 70% 160% at 50% 50%, rgba(64, 116, 180, 0.45) 0%, rgba(32, 66, 105, 0.28) 38%, transparent 72%),
+    radial-gradient(ellipse at 50% 50%, #203d5e 0%, #152a44 48%, #0d1929 100%);
+  --tabbar-background: linear-gradient(180deg, #0d1929 0%, #101d2f 100%);
+  --page-background: #f7fafe;
+  --text-bright: #eaf2ff;
+  --text-active: #16243a;
+  --text-muted: #6c798a;
+}
+
+* { box-sizing: border-box; }
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-bright);
+  background: #0f1a2b;
+  font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Верхняя шапка в цветах и с геометрией действующего интерфейса. */
+.header {
+  position: relative;
+  flex: 0 0 56px;
+  height: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 44vw, 620px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+  color: var(--text-bright);
+  background: var(--header-background);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 6px 18px rgba(0, 0, 0, 0.18);
+  -webkit-app-region: drag;
+}
+
+.window-drag-grip {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  color: #eaf2ff;
+  -webkit-app-region: drag;
+}
+
+.window-drag-grip:hover { color: #ffffff; }
+
+.window-drag-grip svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.drag-grip-squares rect { shape-rendering: crispEdges; }
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 42px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: #e9f2ff;
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Поле и «Поиск» — оформление без подключения ввода и поискового сервиса. */
+.address {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 15px;
+  padding-right: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  background: #f8fbff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 22px rgba(0, 0, 0, 0.16);
+}
+
+.address svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: block;
+}
+
+.address-placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.search-button {
+  height: 34px;
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  color: #ffffff;
+  background: linear-gradient(180deg, #333477 0%, #1f2757 100%);
+  box-shadow: 0 4px 10px rgba(19, 31, 77, 0.26), 0 1px 0 rgba(255, 255, 255, 0.16) inset;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-button:hover { background: linear-gradient(180deg, #3f418d 0%, #272f68 100%); }
+.search-button:active { background: #1e254d; }
+.search-button:focus-visible { outline: 2px solid #8aa5df; outline-offset: 2px; }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-right: 138px;
+}
+
+.settings-button {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.window-controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+}
+
+.window-control {
+  width: 46px;
+  height: 32px;
+  flex: 0 0 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e9f2ff;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.window-control svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+.window-control:hover { background: rgba(255, 255, 255, 0.08); }
+.window-control:active { background: rgba(255, 255, 255, 0.14); }
+.window-control--close:hover { background: #e81123; }
+/* Состояние окна (класс is-maximized) важнее наведения. Нормальный случай —
+   одна иконка, развёрнутый — другая; цвет наведения меняет только фон. */
+.window-icon-maximize { display: block; }
+.window-icon-restore { display: none; }
+.window-control.window-control.is-maximized .window-icon-maximize { display: none; }
+.window-control.window-control.is-maximized .window-icon-restore { display: block; }
+.window-control:focus { outline: none; }
+
+/* Нижняя панель вкладок. В покое одна вкладка, «+» сразу справа от неё. */
+.tabbar {
+  position: relative;
+  flex: 0 0 40px;
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 2px 14px 0;
+  background: var(--tabbar-background);
+}
+
+.new-tab {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  color: var(--text-bright);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.new-tab svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.tab-list {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.tab {
+  height: 36px;
+  min-width: 100px;
+  max-width: 216px;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 11px;
+  border-radius: 9px 9px 0 0;
+  color: var(--text-active);
+  background: var(--page-background);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tab-favicon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: #14233a;
+  background: #d7e5ff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tab-title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.62;
+}
+
+.tab-close svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+/* Белая область сайта. Никакого WEB-содержимого и боковой панели нет. */
+.viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--page-background);
+  -webkit-app-region: no-drag;
+}
+
+/* Внутренние страницы настроек перекрывают окно браузера, а не открывают сайт. */
+.settings-backdrop {
+  position: absolute;
+  z-index: 10;
+  inset: 96px 0 0;
+  background: var(--page-background);
+}
+
+.settings-backdrop iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+
+.settings-button:hover { background: rgba(255, 255, 255, 0.12); }
+/* Шестерёнка не должна выделяться рамкой по клику или фокусу. */
+.settings-button:focus,
+.settings-button:focus-visible { outline: none; box-shadow: none; }
+.is-settings-open .settings-button:not(:hover) { background: rgba(255, 255, 255, 0.075); }

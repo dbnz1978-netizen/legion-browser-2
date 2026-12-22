@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; img-src 'self' data:; frame-src 'self'">
+  <title>Настройки ЛЕГИОН-2</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <header class="settings-header">
+    <button class="back-button" id="settings-back" type="button" title="Вернуться в окно" aria-label="Вернуться в окно">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <h1>Настройки</h1>
+    <span class="scope">Хранение параметров</span>
+  </header>
+  <div class="settings-layout">
+    <aside class="settings-sidebar" aria-label="Разделы настроек">
+      <nav aria-label="Разделы">
+        <button class="section-link active" id="section-proxy" type="button" aria-current="page" aria-controls="settings-frame" data-section="proxy">Прокси</button>
+      </nav>
+      <div class="available">Доступен раздел «Прокси»</div>
+    </aside>
+    <main class="settings-content">
+      <iframe id="settings-frame" title="Прокси" aria-label="Страница настроек «Прокси»"></iframe>
+    </main>
+  </div>
+  <div class="settings-toast" id="settings-toast" role="status" aria-live="polite" hidden></div>
+  <script src="navigation.cjs"></script>
+</body>
+</html>

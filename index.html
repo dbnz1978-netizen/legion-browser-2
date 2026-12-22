@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; img-src 'self' data:; frame-src 'self'">
+  <title>ЛЕГИОН-2</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Окно ЛЕГИОН-2. Подключены настройки прокси и управление окном; поиск по-прежнему декоративный. -->
+  <header class="header" aria-label="Шапка браузера">
+    <span class="window-drag-grip" title="Перетащить" role="img" aria-label="Перетащить">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <g class="drag-grip-squares">
+          <rect x="4" y="4" width="3" height="3"/><rect x="10.5" y="4" width="3" height="3"/><rect x="17" y="4" width="3" height="3"/>
+          <rect x="4" y="10.5" width="3" height="3"/><rect x="10.5" y="10.5" width="3" height="3"/><rect x="17" y="10.5" width="3" height="3"/>
+          <rect x="4" y="17" width="3" height="3"/><rect x="10.5" y="17" width="3" height="3"/><rect x="17" y="17" width="3" height="3"/>
+        </g>
+      </svg>
+    </span>
+    <nav class="nav" aria-label="Навигация">
+      <button class="icon-button settings-button" id="settings-button" type="button" title="Настройки" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+      <span class="icon-button" title="Назад" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+      </span>
+      <span class="icon-button" title="Вперёд" aria-label="Вперёд">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6"/>
+        </svg>
+      </span>
+      <span class="icon-button" title="Обновить" aria-label="Обновить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 0 0-14.9-3L3.5 10"/>
+          <path d="M3.5 5.5V10H8"/>
+          <path d="M4 13a8 8 0 0 0 14.9 3l1.6-2"/>
+          <path d="M20.5 18.5V14H16"/>
+        </svg>
+      </span>
+      <span class="icon-button" title="Домой" aria-label="Домой">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7"/>
+          <path d="M5 9v12h14V9"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </span>
+    </nav>
+
+    <div class="address" role="search" aria-label="Поиск или адрес сайта">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6b7788" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="m20 20-4-4"/>
+      </svg>
+      <span class="address-placeholder">Поиск или адрес сайта</span>
+      <button class="search-button" type="button" title="Поиск пока не работает">Поиск</button>
+    </div>
+
+    <div class="header-right">
+      <div class="window-controls" aria-label="Управление окном">
+          <button class="window-control" type="button" title="Свернуть" aria-label="Свернуть" data-window-action="minimize" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 6h9"/></svg>
+        </button>
+        <button class="window-control" type="button" title="Развернуть" aria-label="Развернуть" data-window-action="toggle-maximize" tabindex="-1">
+          <svg class="window-icon-maximize" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9"/></svg>
+          <svg class="window-icon-restore" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" style="display:none"><path d="M4 1.5h6.5V8"/><rect x="1.5" y="4" width="6.5" height="6.5"/></svg>
+        </button>
+        <button class="window-control window-control--close" type="button" title="Закрыть" aria-label="Закрыть" data-window-action="close" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="m2 2 8 8M10 2 2 10"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabbar" aria-label="Вкладки">
+    <div class="tab-list" aria-label="Панель вкладок">
+      <div class="tab active">
+        <span class="tab-favicon" aria-hidden="true">Л</span>
+        <span class="tab-title">Новая вкладка</span>
+        <span class="tab-close" title="Закрыть вкладку" aria-label="Закрыть вкладку">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </span>
+      </div>
+    </div>
+    <span class="new-tab" title="Новая вкладка" aria-label="Новая вкладка">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </span>
+  </div>
+
+  <main class="viewport" aria-label="Поле браузера"></main>
+  <section class="settings-backdrop" id="settings-backdrop" aria-label="Настройки" hidden>
+    <iframe id="settings-page" title="Настройки ЛЕГИОН-2" tabindex="-1"></iframe>
+  </section>
+  <script src="src/renderer/window.cjs"></script>
+</body>
+</html>

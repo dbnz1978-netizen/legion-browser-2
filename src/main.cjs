@@ -1,0 +1,88 @@
+'use strict';
+
+const { join } = require('node:path');
+const { app, BrowserWindow, ipcMain, screen } = require('electron');
+
+const root = process.env.LEGION2_TEST_ROOT || join(__dirname, '..');
+const renderer = join(root, 'dist', 'renderer', 'index.html');
+const preload = join(__dirname, 'preload.cjs');
+const { SettingsController } = require('./settings/controller.cjs');
+
+let mainWindow = null;
+const dataDirectory = process.env.LEGION2_TEST_PROFILE || join(app.getPath('appData'), 'legion-2-demo-v2');
+app.setPath('userData', dataDirectory);
+const settings = new SettingsController({
+  path: join(dataDirectory, 'settings.json'),
+  channel: 'legion2:settings',
+  getWindow: () => mainWindow
+});
+
+app.whenReady().then(async () => {
+  const trustedSender = event => Boolean(mainWindow && !mainWindow.isDestroyed() &&
+    event.sender === mainWindow.webContents && event.senderFrame === mainWindow.webContents.mainFrame);
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('will-navigate', event => event.preventDefault());
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  });
+  ipcMain.handle('shell:action', (event, action) => {
+    if (!trustedSender(event) || !mainWindow) throw new Error('Демонстрационное окно не является отправителем запроса.');
+    switch (action) {
+      case 'minimize': mainWindow.minimize(); break;
+      case 'toggle-maximize': mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize(); break;
+      case 'close': mainWindow.close(); break;
+      default: throw new Error('Неизвестное действие окна.');
+    }
+    return { maximized: mainWindow.isMaximized() };
+  });
+  ipcMain.on('shell:close-settings', event => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    // Закрыть можно только встроенную страницу настроек, не окно браузера и не какой-либо внешний ресурс.
+    const senderPath = decodeURIComponent(event.senderFrame?.url || '');
+    if (!/\/dist\/renderer\/settings\/(?:proxy\/)?index\.html$/.test(senderPath)) return;
+    mainWindow.webContents.send('shell:close-settings');
+  });
+  await settings.register();
+  createMainWindow();
+  require('./updater.cjs').startUpdater();
+}).catch(error => {
+  console.error('Не удалось запустить ЛЕГИОН-2:', error);
+  app.quit();
+});
+
+function createMainWindow() {
+  const workArea = screen.getPrimaryDisplay().workAreaSize;
+  const width = Math.min(1440, Math.max(720, workArea.width - 32));
+  const height = Math.min(880, Math.max(560, workArea.height - 32));
+  const win = new BrowserWindow({
+    title: 'ЛЕГИОН-2', icon: null, width,
+    height, minWidth: Math.min(1120, width), minHeight: Math.min(640, height),
+    useContentSize: true, frame: false, resizable: true, show: false, center: true,
+    backgroundColor: '#0f1a2b',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, preload }
+  });
+  mainWindow = win;
+  const updateMaximized = () => {
+    if (!win.isDestroyed()) win.webContents.send('window:maximized', win.isMaximized());
+  };
+  win.on('maximize', updateMaximized);
+  win.on('unmaximize', updateMaximized);
+  win.webContents.on('did-finish-load', updateMaximized);
+  win.webContents.once('did-finish-load', () => {
+    if (!win.isDestroyed()) win.show();
+  });
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F4' && input.alt) {
+      event.preventDefault();
+      if (!input.isAutoRepeat) win.close();
+    }
+  });
+  void win.loadFile(renderer);
+}
+
+app.on('window-all-closed', () => {
+  settings.dispose();
+  app.quit();
+});
