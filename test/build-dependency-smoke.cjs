@@ -35,7 +35,11 @@ test('electron-builder and its CommonJS consumers load patched plist ESM exports
 test('app-builder-lib resolves the patched minimatch and semver APIs', () => {
   const minimatch = appBuilderRequire('minimatch');
   const universalMinimatch = universalRequire('minimatch');
+  const universalMinimatchVersion = JSON.parse(
+    fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')
+  ).version;
   const semver = appBuilderRequire('semver');
+  assert.equal(universalMinimatchVersion, '11.0.8');
   assert.equal(JSON.parse(fs.readFileSync(appBuilderRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
   assert.equal(JSON.parse(fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
   for (const matcher of [minimatch, universalMinimatch]) {
