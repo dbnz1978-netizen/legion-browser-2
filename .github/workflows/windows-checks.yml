@@ -47,9 +47,13 @@ jobs:
             if ($audit.vulnerabilities) {
               $audit.vulnerabilities.PSObject.Properties | ForEach-Object {
                 $item = $_.Value
-                $via = @($item.via | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.name } }) -join ", "
+                $via = @($item.via | ForEach-Object {
+                  if ($_ -is [string]) { $_ }
+                  else { "{0} [{1}] {2}" -f $_.title, $_.range, $_.url }
+                }) -join " | "
+                $nodes = @($item.nodes) -join ", "
                 $fix = if ($null -eq $item.fixAvailable) { "unknown" } else { $item.fixAvailable | ConvertTo-Json -Compress }
-                Write-Output ("{0}: severity={1}; direct={2}; fixAvailable={3}; via={4}" -f $_.Name, $item.severity, $item.isDirect, $fix, $via)
+                Write-Output ("{0}: severity={1}; direct={2}; nodes={3}; fixAvailable={4}; advisories={5}" -f $_.Name, $item.severity, $item.isDirect, $nodes, $fix, $via)
               }
             }
           } catch {
