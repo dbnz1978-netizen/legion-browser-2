@@ -20,6 +20,9 @@ test('версия и команды выпуска заданы', async () => {
   assert.equal(pkg.build.publish[0].repo, 'legion-browser-2');
   assert.equal(pkg.build.win.target[0].target, 'nsis');
   assert.ok(pkg.dependencies['electron-updater']);
+  assert.equal(pkg.allowScripts[`electron@${pkg.devDependencies.electron}`], true,
+    'Точная версия Electron должна иметь разрешённый install-script');
+  assert.equal(pkg.allowScripts['electron-winstaller@5.4.0'], true);
   assert.ok(pkg.scripts.release && pkg.scripts['update:download']);
 });
 
