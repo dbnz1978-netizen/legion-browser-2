@@ -44,10 +44,10 @@ async function revealPassword(record) {
   return result.result;
 }
 
-async function scenario() {
-  await app.whenReady();
-  require(path.join(root, 'src', 'main.cjs'));
+// Main должен запросить single-instance lock до app.whenReady().
+require(path.join(root, 'src', 'main.cjs'));
 
+async function scenario() {
   const win = await waitFor(() => {
     const candidate = BrowserWindow.getAllWindows().find(item =>
       !item.isDestroyed() && item.webContents.getURL().startsWith('file:') &&
@@ -137,7 +137,7 @@ async function scenario() {
   app.exit(0);
 }
 
-scenario().catch(error => {
+app.whenReady().then(scenario).catch(error => {
   console.error('RESTART_STAGE_FAILED:', error.stack || error);
   app.exit(1);
 });

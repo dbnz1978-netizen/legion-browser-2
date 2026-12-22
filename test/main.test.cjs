@@ -39,6 +39,9 @@ test('исходники демо и локальный бандл', async () =>
   assert.ok(!preload.includes('shell:close-settings'), 'Закрытие настроек должно идти через проверенное сообщение дочернего UI');
   assert.match(main, /proxy\.json/);
   assert.match(main, /safeStorage/);
+  assert.match(main, /app\.requestSingleInstanceLock\(\)/);
+  assert.match(main, /app\.on\('second-instance'/);
+  assert.match(main, /focusMainWindow/);
   const exe = join(root, 'release/win-unpacked/ЛЕГИОН-2.exe');
   if (existsSync(exe)) {
     const bundled = join(root, 'release/win-unpacked/resources/app.asar.unpacked/dist/renderer');

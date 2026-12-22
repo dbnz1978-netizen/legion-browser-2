@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { app, BrowserWindow } = require('electron');
 
 const root = path.join(__dirname, '..');
@@ -32,23 +33,26 @@ async function waitFor(fn, note, seconds = 10) {
 process.on('uncaughtException', error => finish('UNCAUGHT ' + error.stack));
 process.on('unhandledRejection', error => finish('REJECT ' + (error?.stack || error)));
 
+fs.mkdirSync(profile, { recursive: true });
+process.env.LEGION2_TEST_PROFILE = profile;
+process.env.LEGION2_TEST_ROOT = root;
+app.setPath('userData', profile);
+let opened = 0;
+app.on('browser-window-created', (_event, win) => {
+  opened++;
+  win.webContents.on('did-finish-load', () => finish('LOADED ' + win.webContents.getURL()));
+  win.webContents.on('did-fail-load', (_event, code, description, url, mainFrame) => {
+    if (!mainFrame) finish('FAIL_FRAME ' + code + ' ' + description + ' ' + url);
+  });
+  win.webContents.on('console-message', ({ level, message }) => finish('CONSOLE ' + level + ' ' + message));
+});
+
+// Main должен запросить single-instance lock до app.whenReady(), как в обычном запуске.
+require(path.join(root, 'src/main.cjs'));
+finish('MAIN_SCRIPT_LOADED ' + root + ' profile=' + profile);
+
 async function scenario() {
   finish('SCENARIO_START');
-  fs.mkdirSync(profile, { recursive: true });
-  process.env.LEGION2_TEST_PROFILE = profile;
-  app.setPath('userData', profile);
-  let opened = 0;
-  app.on('browser-window-created', (_event, win) => {
-    opened++;
-    win.webContents.on('did-finish-load', () => finish('LOADED ' + win.webContents.getURL()));
-    win.webContents.on('did-fail-load', (_event, code, description, url, mainFrame) => {
-      if (!mainFrame) finish('FAIL_FRAME ' + code + ' ' + description + ' ' + url);
-    });
-    win.webContents.on('console-message', ({ level, message }) => finish('CONSOLE ' + level + ' ' + message));
-  });
-
-  require(path.join(root, 'src/main.cjs'));
-  finish('MAIN_SCRIPT_LOADED ' + root + ' profile=' + profile);
   const getMain = () => BrowserWindow.getAllWindows().find(win =>
     !win.isDestroyed() && win.webContents.getURL().startsWith('file:'));
   const win = await waitFor(() => {
@@ -56,6 +60,50 @@ async function scenario() {
     return candidate && !candidate.webContents.isLoading() ? candidate : null;
   }, 'главное окно не готово');
   win.on('closed', () => finish('WINDOW_CLOSED'));
+
+  // Запуск второй копии с тем же профилем должен завершиться без второго окна,
+  // а уже открытое окно должно вернуться на передний план.
+  win.hide();
+  const secondExit = await new Promise((resolve, reject) => {
+    const childEnv = {
+      ...process.env,
+      LEGION2_TEST_PROFILE: profile,
+      LEGION2_TEST_ROOT: root
+    };
+    delete childEnv.ELECTRON_RUN_AS_NODE;
+    const child = spawn(process.execPath, [root], {
+      cwd: root,
+      env: childEnv,
+      stdio: ['ignore', 'ignore', 'pipe']
+    });
+    let stderr = '';
+    let finished = false;
+    const timer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      child.kill();
+      reject(new Error('Вторая копия приложения не завершилась после передачи фокуса первому экземпляру. ' + stderr));
+    }, 10000);
+    child.stderr.on('data', chunk => { stderr += chunk.toString(); });
+    child.once('error', error => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once('exit', (code, signal) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      resolve({ code, signal, stderr });
+    });
+  });
+  check(secondExit.code === 0, 'Вторая копия должна завершиться штатно: ' + JSON.stringify(secondExit));
+  await waitFor(() => win.isVisible(), 'Первый экземпляр не вернул окно на передний план');
+  check(BrowserWindow.getAllWindows().length === 1,
+    'Для одного профиля должно существовать только одно окно приложения');
+  finish('SINGLE_INSTANCE_GUARD_OK');
+
   const mainFrame = () => win.webContents.mainFrame;
   const js = code => mainFrame().executeJavaScript(code, true);
   const settingsFrame = () => mainFrame().framesInSubtree.find(frame =>
