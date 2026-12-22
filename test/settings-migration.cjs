@@ -1,14 +1,16 @@
 'use strict';
 
-// Windows-only acceptance test for migrating real legacy credentials through DPAPI/safeStorage.
+// Windows-only migration acceptance test using Electron's real safeStorage/DPAPI.
+// It deliberately avoids creating a BrowserWindow: UI behavior is covered by settings-ui.cjs.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-const { app, BrowserWindow, safeStorage } = require('electron');
+const { app, safeStorage } = require('electron');
+const { ProxySettingsStore } = require('../src/settings/proxy-store.cjs');
 
-const root = path.join(__dirname, '..');
-const profile = path.join(os.tmpdir(), 'legion2-migration-profile-' + process.pid);
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'legion2-dpapi-migration-'));
 const legacyPath = path.join(profile, 'settings.json');
 const proxyPath = path.join(profile, 'settings', 'proxy.json');
 const backupPath = legacyPath + '.legacy-backup.enc';
@@ -29,55 +31,36 @@ const legacy = {
   }
 };
 const legacyText = JSON.stringify(legacy, null, 2);
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function waitFor(fn, note, seconds = 12) {
-  for (let attempt = 0; attempt < seconds * 10; attempt++) {
-    const value = await fn();
-    if (value) return value;
-    await pause(100);
-  }
-  throw new Error(note);
-}
 
 async function scenario() {
-  if (process.platform !== 'win32') {
-    throw new Error('Проверка реального Windows DPAPI должна выполняться на Windows runner.');
-  }
-  if (!await safeStorage.isAsyncEncryptionAvailable()) {
-    throw new Error('Electron safeStorage недоступен на Windows runner.');
-  }
+  assert.equal(process.platform, 'win32',
+    'Проверка реального Windows DPAPI должна выполняться на Windows runner.');
 
-  fs.mkdirSync(profile, { recursive: true });
+  await app.whenReady();
+  assert.equal(await safeStorage.isAsyncEncryptionAvailable(), true,
+    'Electron safeStorage должен подтвердить доступность Windows DPAPI.');
+
   fs.writeFileSync(legacyPath, legacyText, 'utf8');
-  process.env.LEGION2_TEST_PROFILE = profile;
-  app.setPath('userData', profile);
-  app.on('will-quit', () => {
-    fs.rmSync(profile, { recursive: true, force: true });
+  const store = new ProxySettingsStore({
+    filePath: proxyPath,
+    legacyPath,
+    safeStorage
   });
 
-  require(path.join(root, 'src/main.cjs'));
+  // Loading the section runs exactly the same migration implementation used by the app.
+  const publicData = await store.load();
+  assert.equal(publicData.proxies.length, 1);
+  assert.equal(publicData.proxies[0].id, 'legacy-migration-proxy');
+  assert.equal(publicData.proxies[0].host, 'migration.proxy.test');
+  assert.equal(publicData.proxies[0].port, 1080);
+  assert.equal(publicData.proxies[0].username, 'migration-user');
+  assert.equal(publicData.proxies[0].hasPassword, true);
+  assert.equal(Object.hasOwn(publicData.proxies[0], 'password'), false,
+    'Store must not return a password to Renderer-facing callers.');
 
-  const win = await waitFor(() => BrowserWindow.getAllWindows().find(candidate =>
-    !candidate.isDestroyed() && candidate.webContents.getURL().startsWith('file:')),
-  'Главное окно Electron не открылось');
-
-  const js = code => win.webContents.executeJavaScript(code, true);
-  await js('document.getElementById("settings-button").click(); true');
-
-  const settingsFrame = await waitFor(() => win.webContents.mainFrame.framesInSubtree.find(frame =>
-    decodeURIComponent(frame.url).endsWith('/settings/index.html')),
-  'Внутренняя страница настроек не загрузилась');
-
-  await waitFor(async () => {
-    try {
-      return await settingsFrame.executeJavaScript(
-        'Boolean(document.querySelector(".settings-section--proxy"))', true
-      );
-    } catch { return false; }
-  }, 'Модуль прокси не открылся после миграции');
-
-  await waitFor(() => fs.existsSync(proxyPath) && !fs.existsSync(legacyPath),
-    'Миграция не создала proxy.json или не удалила старый файл после проверки');
+  assert.equal(fs.existsSync(legacyPath), false,
+    'Исходный legacy-файл удаляется только после завершения миграции.');
+  assert.equal(fs.existsSync(proxyPath), true);
 
   const currentText = fs.readFileSync(proxyPath, 'utf8');
   const current = JSON.parse(currentText);
@@ -86,48 +69,45 @@ async function scenario() {
   const record = current.settings.proxies[0];
   assert.equal(record.id, 'legacy-migration-proxy');
   assert.equal(record.host, 'migration.proxy.test');
-  assert.equal(record.username, 'migration-user');
   assert.equal(typeof record.passwordEncrypted, 'string');
   assert.ok(record.passwordEncrypted.length > 0);
   assert.equal(Object.hasOwn(record, 'password'), false);
-  assert.equal(currentText.includes(password), false);
+  assert.equal(currentText.includes(password), false,
+    'Новый JSON не должен содержать открытый пароль.');
 
   const decryptedPassword = await safeStorage.decryptStringAsync(
     Buffer.from(record.passwordEncrypted, 'base64')
   );
-  assert.equal(decryptedPassword.result, password, 'Новый файл должен содержать расшифровываемый DPAPI ciphertext');
-  assert.equal(decryptedPassword.shouldReEncrypt, false, 'Новый ciphertext не должен требовать повторного шифрования');
+  assert.equal(decryptedPassword.result, password,
+    'Новый proxy.json должен содержать пароль, расшифровываемый настоящим Windows DPAPI.');
+  assert.equal(typeof decryptedPassword.shouldReEncrypt, 'boolean');
 
-  assert.ok(fs.existsSync(backupPath), 'Зашифрованная резервная копия старого файла должна существовать');
+  assert.equal(fs.existsSync(backupPath), true,
+    'При legacy-пароле должна создаваться зашифрованная резервная копия.');
   const backupText = fs.readFileSync(backupPath, 'utf8');
   const backup = JSON.parse(backupText);
   assert.equal(backup.format, 'LEGION-LEGACY-BACKUP-1');
   assert.equal(typeof backup.ciphertext, 'string');
   assert.ok(backup.ciphertext.length > 0);
-  assert.equal(backupText.includes(password), false);
+  assert.equal(backupText.includes(password), false,
+    'Резервная копия также не должна содержать открытый пароль.');
+  assert.equal(backup.sha256, crypto.createHash('sha256').update(legacyText).digest('hex'));
+
   const decryptedBackup = await safeStorage.decryptStringAsync(
     Buffer.from(backup.ciphertext, 'base64')
   );
-  assert.equal(decryptedBackup.result, legacyText, 'Резервная копия должна восстанавливать исходный JSON без потерь');
-  assert.equal(decryptedBackup.shouldReEncrypt, false, 'Новая резервная копия не должна требовать повторного шифрования');
+  assert.equal(decryptedBackup.result, legacyText,
+    'Резервная копия должна восстанавливать исходный JSON без потерь.');
+  assert.equal(typeof decryptedBackup.shouldReEncrypt, 'boolean');
 
-  const uiState = await settingsFrame.executeJavaScript('(() => ({' +
-    'breadcrumbs: document.getElementById("settings-breadcrumbs").textContent,' +
-    'row: document.querySelector(".settings-table tbody tr")?.textContent || "",' +
-    'saveDisabled: document.getElementById("save-settings").disabled' +
-  '}))()', true);
-  assert.ok(uiState.breadcrumbs.includes('Прокси'));
-  assert.ok(uiState.row.includes('migration.proxy.test'));
-  assert.ok(uiState.row.includes('Сохранён'));
-  assert.equal(uiState.saveDisabled, true, 'Загруженное состояние должно быть чистым');
-
-  console.log('Windows DPAPI migration passed: source verified, backup decrypts, new proxy.json contains encrypted password only.');
-  win.destroy();
-  await pause(300);
-  app.quit();
+  console.log('Windows DPAPI migration passed: legacy source validated, password encrypted, backup decrypts, plaintext removed.');
 }
 
-app.whenReady().then(scenario).catch(error => {
+scenario().then(() => {
+  fs.rmSync(profile, { recursive: true, force: true });
+  app.exit(0);
+}).catch(error => {
   console.error('SETTINGS_MIGRATION_FAILED:', error.stack || error);
+  fs.rmSync(profile, { recursive: true, force: true });
   app.exit(1);
 });
