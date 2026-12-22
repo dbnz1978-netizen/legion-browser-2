@@ -52,3 +52,33 @@ test('недоступные маршруты не принимают перех
   assert.equal(router.navigate('unknown'), false);
   assert.deepEqual(calls, ['proxy']);
 });
+
+
+test('переходы между вложенными страницами одного раздела сохраняют общий черновик', () => {
+  const router = createRouter([
+    { id: 'proxy', parentId: null, sectionId: 'proxy', title: 'Прокси' },
+    { id: 'proxy-exceptions', parentId: 'proxy', sectionId: 'proxy', title: 'Исключения' },
+    { id: 'proxy-auth', parentId: 'proxy', sectionId: 'proxy', title: 'Авторизация' },
+    { id: 'appearance', parentId: null, sectionId: 'appearance', title: 'Внешний вид' }
+  ], () => {});
+
+  const proxy = router.get('proxy');
+  const exceptions = router.get('proxy-exceptions');
+  const auth = router.get('proxy-auth');
+  const appearance = router.get('appearance');
+
+  assert.equal(router.requiresSectionExitConfirmation(proxy, exceptions), false);
+  assert.equal(router.requiresSectionExitConfirmation(exceptions, auth), false);
+  assert.equal(router.requiresSectionExitConfirmation(exceptions, appearance), true);
+  assert.equal(router.requiresSectionExitConfirmation(null, proxy), false);
+  assert.equal(router.requiresSectionExitConfirmation(proxy, null), false);
+});
+
+test('маршруты без sectionId считаются самостоятельными разделами', () => {
+  const router = createRouter([
+    { id: 'proxy', parentId: null, title: 'Прокси' },
+    { id: 'appearance', parentId: null, title: 'Внешний вид' }
+  ], () => {});
+  assert.equal(router.requiresSectionExitConfirmation(router.get('proxy'), router.get('proxy')), false);
+  assert.equal(router.requiresSectionExitConfirmation(router.get('proxy'), router.get('appearance')), true);
+});

@@ -108,7 +108,8 @@
     const route = router.get(routeId);
     if (!route || !route.moduleId || !isRouteAvailable(route)) return false;
     if (activeRoute?.id === route.id) return true;
-    if (activeRoute && isDirty(sectionState(activeRoute.sectionId))) {
+    if (router.requiresSectionExitConfirmation(activeRoute, route) &&
+        isDirty(sectionState(activeRoute.sectionId))) {
       const choice = await unsavedDialog.ask();
       if (choice === 'stay') return false;
       if (choice === 'save' && !await saveCurrent()) return false;

@@ -43,6 +43,12 @@
       get(id) { return byId.get(id) || null; },
       all() { return routes.slice(); },
       path,
+      requiresSectionExitConfirmation(fromRoute, toRoute) {
+        if (!fromRoute || !toRoute) return false;
+        const fromSection = fromRoute.sectionId ?? fromRoute.id;
+        const toSection = toRoute.sectionId ?? toRoute.id;
+        return fromSection !== toSection;
+      },
       navigate(id) {
         const route = byId.get(id);
         if (!route || path(id).some(item => item.enabled === false)) return false;
