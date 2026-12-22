@@ -97,7 +97,15 @@ test('окно: сетка, hover навигации, drag/no-drag област�
       await pause(250);
       const settingsTab=await win.webContents.executeJavaScript(${JSON.stringify(settingsTabScript)});
       if(!settingsTab.exists||!settingsTab.active||settingsTab.frame.width!==before.white[2]||settingsTab.frame.y!==96||settingsTab.frame.height!==before.white[3]||!settingsTab.windowControlsEnabled)throw Error('Настройки не открылись в отдельной вкладке');
-      await win.webContents.executeJavaScript('document.querySelector(".tab[data-tab-type=settings] iframe").contentDocument.querySelector("#settings-back").click()');await pause(350);
+             let settingsFrame=null;
+       for(let attempt=0;attempt<80&&!settingsFrame;attempt++){
+         settingsFrame=win.webContents.mainFrame.framesInSubtree.find(frame=>decodeURIComponent(frame.url).endsWith('/settings/index.html'))||null;
+         if(!settingsFrame)await pause(100);
+       }
+       if(!settingsFrame)throw Error('Не загружен внутренний frame настроек: '+JSON.stringify(win.webContents.mainFrame.framesInSubtree.map(frame=>frame.url)));
+       const backReady=await settingsFrame.executeJavaScript('Boolean(document.getElementById("settings-back"))',true);
+       if(!backReady)throw Error('Не отрисована общая Settings Shell');
+       await settingsFrame.executeJavaScript('document.getElementById("settings-back").click()',true);await pause(350);
       const closed=await win.webContents.executeJavaScript('!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active").dataset.tabType==="newtab"');
       if(!closed)throw Error('Не закрылась вкладка настроек или не вернулись к предыдущей вкладке');
       app.exit(0);
