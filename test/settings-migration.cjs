@@ -95,7 +95,8 @@ async function scenario() {
   const decryptedPassword = await safeStorage.decryptStringAsync(
     Buffer.from(record.passwordEncrypted, 'base64')
   );
-  assert.equal(decryptedPassword, password, 'Новый файл должен содержать расшифровываемый DPAPI ciphertext');
+  assert.equal(decryptedPassword.result, password, 'Новый файл должен содержать расшифровываемый DPAPI ciphertext');
+  assert.equal(decryptedPassword.shouldReEncrypt, false, 'Новый ciphertext не должен требовать повторного шифрования');
 
   assert.ok(fs.existsSync(backupPath), 'Зашифрованная резервная копия старого файла должна существовать');
   const backupText = fs.readFileSync(backupPath, 'utf8');
@@ -107,7 +108,8 @@ async function scenario() {
   const decryptedBackup = await safeStorage.decryptStringAsync(
     Buffer.from(backup.ciphertext, 'base64')
   );
-  assert.equal(decryptedBackup, legacyText, 'Резервная копия должна восстанавливать исходный JSON без потерь');
+  assert.equal(decryptedBackup.result, legacyText, 'Резервная копия должна восстанавливать исходный JSON без потерь');
+  assert.equal(decryptedBackup.shouldReEncrypt, false, 'Новая резервная копия не должна требовать повторного шифрования');
 
   const uiState = await settingsFrame.executeJavaScript('(() => ({' +
     'breadcrumbs: document.getElementById("settings-breadcrumbs").textContent,' +
