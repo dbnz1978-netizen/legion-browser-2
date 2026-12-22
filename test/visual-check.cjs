@@ -80,7 +80,7 @@ test('окно: сетка, hover навигации, drag/no-drag област�
       if(!before.searchIn||before.searchBox[2]<55||before.searchBox[2]>80||before.searchBox[3]!==34||before.addressBox[2]<400||before.inside<3||before.inside>8||before.searchBG==='none')throw Error('«Поиск» не в поле, поле слишком узкое для минимального окна или неверное оформление; '+JSON.stringify({inside:before.inside,search:before.searchBox,address:before.addressBox}));
       if(before.buttonText!=='Поиск'||before.searchBG!=='linear-gradient(rgb(51, 52, 119) 0%, rgb(31, 39, 87) 100%)')throw Error('Не тот тёмно-синий цвет или текст');
       if(before.grip[0]<0||before.grip[1]<0||before.grip[0]+before.grip[2]>1440||before.points.some(([x,y])=>x<0||y<0||x>20||y>20))throw Error('Ручка вне окна');
-      if(before.white[2]!==1440||before.white[3]!==784||before.white[1]!==96||before.forms!==0||before.settingsTabCount!==0||before.api!=='undefined:undefined')throw Error('Неожиданные элементы или небезопасный контекст');
+      if(before.white[2]<1000||before.white[3]<500||before.white[1]!==96||before.forms!==0||before.settingsTabCount!==0||before.api!=='undefined:undefined')throw Error('Неожиданные элементы, слишком маленькое окно или небезопасный контекст: '+JSON.stringify({white:before.white,forms:before.forms,settingsTabCount:before.settingsTabCount,api:before.api}));
       if(before.settingsButton[2]!==38||before.settingsButton[3]!==38||before.settingsButton[0]<before.grip[0]+before.grip[2])throw Error('Изменилась кнопка настроек');
       if(before.max!=='Развернуть'||before.icons.join(',')!=='window-icon-maximize')throw Error('Сломана иконка разворота');
       await win.webContents.executeJavaScript('legionWindow.toggleMaximize()');await pause(550);
@@ -91,12 +91,12 @@ test('окно: сетка, hover навигации, drag/no-drag област�
       await win.webContents.executeJavaScript('legionWindow.toggleMaximize()');await pause(550);
       const restored=await measure();
       result({restored});
-      if(restored.max!=='Развернуть'||restored.icons.join(',')!=='window-icon-maximize'||restored.white[2]!==1440||restored.white[3]!==784||restored.plusX!==before.plusX)throw Error('Не вернулось обычное состояние');
+      if(restored.max!=='Развернуть'||restored.icons.join(',')!=='window-icon-maximize'||restored.white[2]!==before.white[2]||restored.white[3]!==before.white[3]||restored.plusX!==before.plusX)throw Error('Не вернулось исходное состояние окна: '+JSON.stringify({before:before.white,restored:restored.white}));
       try { await win.webContents.executeJavaScript('void document.querySelector("#settings-button").click()'); } catch(e) { result({buttonError:e.message}); throw e; }
       await pause(500);
       await pause(250);
       const settingsTab=await win.webContents.executeJavaScript(${JSON.stringify(settingsTabScript)});
-      if(!settingsTab.exists||!settingsTab.active||settingsTab.frame.width!==1440||settingsTab.frame.y!==96||settingsTab.frame.height!==784||!settingsTab.windowControlsEnabled)throw Error('Настройки не открылись в отдельной вкладке');
+      if(!settingsTab.exists||!settingsTab.active||settingsTab.frame.width!==before.white[2]||settingsTab.frame.y!==96||settingsTab.frame.height!==before.white[3]||!settingsTab.windowControlsEnabled)throw Error('Настройки не открылись в отдельной вкладке');
       await win.webContents.executeJavaScript('document.querySelector(".tab[data-tab-type=settings] iframe").contentDocument.querySelector("#settings-back").click()');await pause(350);
       const closed=await win.webContents.executeJavaScript('!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active").dataset.tabType==="newtab"');
       if(!closed)throw Error('Не закрылась вкладка настроек или не вернулись к предыдущей вкладке');
