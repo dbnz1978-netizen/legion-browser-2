@@ -54,8 +54,8 @@ npm run repo:push -- "Понятное описание изменений"
 
 - `src/main.cjs` — окно и IPC; `src/preload.cjs` — ограниченный мост; `src/updater.cjs` — автоматическое обновление установленной версии.
 - `src/renderer/window.cjs` — переключение вкладок; шестерёнка открывает вкладку «Настройки», кнопка «+» создаёт новую пустую вкладку. Настройки не перекрывают окно браузера.
-- `src/settings/` — валидация и атомарное хранение прокси; `src/renderer/settings/` — страницы настроек. Прокси не применяются и не проверяются, логин и пароль хранятся в JSON в открытом виде.
-- Параметры: `%APPDATA%\legion-2-demo-v2\settings.json`. Для отдельного запуска профиль и каталог интерфейса переопределяются переменными `LEGION2_TEST_PROFILE` и `LEGION2_TEST_ROOT`.
+- `src/settings/proxy-format.cjs` — версия схемы и проверка данных; `src/settings/proxy-store.cjs` — отдельное хранилище, атомарная запись, миграция и safeStorage; `src/settings/controller.cjs` — IPC-реестр с проверкой отправителя. `src/renderer/settings/` — общая оболочка, маршруты, хлебные крошки, компоненты, стили и UI-модуль прокси. Прокси пока не применяются и не проверяются на сетевых запросах.
+- Новый файл прокси: `%APPDATA%\legion-2-demo-v2\settings\proxy.json`. Старый `settings.json` используется только как источник миграции. Секреты нового формата не хранятся открытым текстом. Для тестов профиль и каталог интерфейса переопределяются `LEGION2_TEST_PROFILE` и `LEGION2_TEST_ROOT`.
 - `scripts/build.mjs` собирает локальный интерфейс в `dist/renderer`; `scripts/release.mjs` публикует релиз; `scripts/download-release.mjs` скачивает последний установщик; `scripts/publish-source.mjs` отправляет исходники в `main`. `scripts/github.mjs` и `scripts/git-publish.mjs` — общие функции GitHub API и Git, токен в файлы репозитория не записывается.
 - `dist/`, `release/`, `updates/`, `node_modules/` создаются локально и не коммитятся. Исходники находятся в `src/`, `scripts/`, `test/`, `index.html`, `styles.css`. Сборка устанавливает зависимости из `package-lock.json`.
 
