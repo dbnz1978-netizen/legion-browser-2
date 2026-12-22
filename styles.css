@@ -238,7 +238,8 @@ body {
 }
 
 .tab-list {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  max-width: calc(100% - 40px);
   min-width: 0;
   height: 40px;
   display: flex;
@@ -254,7 +255,7 @@ body {
   height: 36px;
   min-width: 100px;
   max-width: 216px;
-  flex: 0 1 216px;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 7px;
