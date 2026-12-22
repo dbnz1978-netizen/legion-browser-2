@@ -14,9 +14,9 @@
 | src/preload.cjs | Ограниченный мост API в renderer | Реализовано |
 | src/updater.cjs | Проверка и установка обновлений | Реализовано |
 | src/renderer/window.cjs | UI-вкладки и кнопки оболочки | Реализовано |
-| src/renderer/settings/ | Внутренний экран настроек | Реализовано |
-| src/renderer/settings/proxy/ | Форма и таблица прокси | Реализовано |
-| src/settings/ | Валидация и JSON-хранилище прокси | Реализовано |
+| src/renderer/settings/ | Общая Settings Shell, маршрутизация, компоненты и стили | Реализовано частично: подключён proxy |
+| src/renderer/settings/sections/proxy/ | UI-модуль прокси в общей оболочке | Реализовано |
+| src/settings/ | Контроллер, формат и отдельное хранилище прокси | Реализовано частично: миграция и безопасное хранение добавлены |
 | scripts/ | Сборка, скачивание и публикация | Реализовано |
 | test/ | Проверки кода и UI | Реализовано |
 | dist/ | Копия интерфейса для запуска и упаковки | Генерируется, не редактировать |
@@ -233,6 +233,41 @@ src/renderer/settings/
 
 navigation/ содержит статический реестр и дерево маршрутов. Хлебные крошки вычисляются из метаданных активного маршрута. SaveBar размещается оболочкой в фиксированной общей зоне; её состояние привязано к черновику текущего раздела.
 
-Текущее разделение: src/renderer/settings/index.html, navigation.cjs и settings.css дают начальную оболочку; proxy/index.html, proxy.cjs и proxy.css остаются legacy iframe-страницей. Они не считаются реализацией целевой системы и должны быть мигрированы вместе с тестами и сборкой.
+Фактический UI-каркас после фундаментального этапа:
 
-Не добавлять второй полноценный раздел, пока proxy не переведён на общий UI-контракт и не пройдёт приёмочный чек-лист SETTINGS_UI_STANDARD.md.
+~~~text
+src/renderer/settings/
+  index.html
+  app.cjs
+  navigation/
+    registry.cjs
+    router.cjs
+    breadcrumbs.cjs
+  components/
+    save-bar.cjs
+    unsaved-changes.cjs
+    notification.cjs
+  styles/
+    tokens.css
+    base.css
+    layout.css
+    components.css
+    forms.css
+    tables.css
+  sections/
+    proxy/
+      page.cjs
+~~~
+
+Фактическое хранилище:
+
+~~~text
+src/settings/
+  controller.cjs
+  proxy-format.cjs
+  proxy-store.cjs
+~~~
+
+Старый src/renderer/settings/navigation.cjs, settings.css и вложенные src/renderer/settings/proxy/* удаляются как неиспользуемые legacy-файлы. Вкладка настроек всё ещё загружается в одном iframe верхнего уровня браузерной оболочки; отдельный iframe на каждый раздел больше не используется.
+
+В реестре пока активен только proxy. Перед добавлением следующего раздела необходимо запустить Windows-приёмку, проверить миграцию старого файла и сборку по SETTINGS_UI_STANDARD.md.

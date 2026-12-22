@@ -120,9 +120,38 @@
     return id;
   };
 
-  const closeTab = id => {
+  let closeRequestSequence = 0;
+  const askSettingsFrameToClose = frame => new Promise(resolve => {
+    if (!frame?.contentWindow) { resolve(false); return; }
+    const requestId = 'settings-close-' + (++closeRequestSequence);
+    let settled = false;
+    const finish = allowed => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      window.removeEventListener('message', onResult);
+      resolve(Boolean(allowed));
+    };
+    const onResult = event => {
+      if (event.source !== frame.contentWindow ||
+          event.data?.type !== 'legion-settings-close-result' ||
+          event.data?.requestId !== requestId) return;
+      finish(event.data.allowed === true);
+    };
+    const timer = setTimeout(() => finish(false), 12000);
+    window.addEventListener('message', onResult);
+    frame.contentWindow.postMessage({ type: 'legion-settings-close-check', requestId }, '*');
+  });
+
+  const closeTab = async id => {
     const item = tabs.get(id);
     if (!item) return;
+
+    if (item.type === 'settings') {
+      if (activeTabId !== id) activateTab(id);
+      const frame = item.page.querySelector('iframe');
+      if (!await askSettingsFrameToClose(frame)) return;
+    }
 
     const wasActive = activeTabId === id;
     const oldIndex = Array.from(tabList.children).indexOf(item.tab);
@@ -158,17 +187,12 @@
     else createTab('settings');
   };
 
-  const closeActiveSettingsTab = () => {
-    const current = tabs.get(activeTabId);
-    if (current && current.type === 'settings') closeTab(current.id);
-  };
-
   tabList.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
     const closeButton = event.target.closest('[data-tab-close]');
     if (closeButton) {
       const tab = closeButton.closest('.tab[data-tab-id]');
-      if (tab) closeTab(tab.dataset.tabId);
+      if (tab) void closeTab(tab.dataset.tabId);
       return;
     }
     const tab = event.target.closest('.tab[data-tab-id]');
@@ -184,9 +208,40 @@
       activateTab(tab.dataset.tabId);
     } else if (event.key === 'Delete') {
       event.preventDefault();
-      closeTab(tab.dataset.tabId);
+      void closeTab(tab.dataset.tabId);
     }
   });
+
+  window.addEventListener('message', event => {
+    if (event.data?.type !== 'legion-settings-close-request') return;
+    const item = Array.from(tabs.values()).find(candidate => {
+      if (candidate.type !== 'settings') return false;
+      const frame = candidate.page.querySelector('iframe');
+      return Boolean(frame && frame.contentWindow === event.source);
+    });
+    if (item) void closeTab(item.id);
+  });
+
+  const handleApplicationClose = async () => {
+    const settingsItem = Array.from(tabs.values()).find(item => item.type === 'settings');
+    if (settingsItem) {
+      activateTab(settingsItem.id);
+      const frame = settingsItem.page.querySelector('iframe');
+      const allowed = await askSettingsFrameToClose(frame);
+      if (!allowed) {
+        try { await actions.cancelClose(); }
+        catch (error) { console.error('Не удалось отменить закрытие окна', error); }
+        return;
+      }
+    }
+    try { await actions.confirmClose(); }
+    catch (error) {
+      console.error('Не удалось подтвердить закрытие окна', error);
+      try { await actions.cancelClose(); } catch {}
+    }
+  };
+
+  actions.onRequestClose(() => { void handleApplicationClose(); });
 
   settingsButton.addEventListener('click', openSettingsTab);
   newTabButton.addEventListener('click', () => createTab('newtab'));
@@ -206,5 +261,4 @@
   }
 
   actions.onMaximized(reportMaximized);
-  actions.onCloseSettings(closeActiveSettingsTab);
 })();

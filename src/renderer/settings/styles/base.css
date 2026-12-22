@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; }
+body {
+  color: var(--settings-ink);
+  background: var(--settings-bg);
+  font-size: var(--settings-font-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #5b86ce;
+  outline-offset: 2px;
+}
+input, textarea { user-select: text; }
+[hidden] { display: none !important; }

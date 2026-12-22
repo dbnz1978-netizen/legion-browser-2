@@ -34,6 +34,11 @@ test('исходники демо и локальный бандл', async () =>
   assert.match(main, /sandbox: true/);
   assert.match(main, /nodeIntegration: false/);
   assert.match(main, /setWindowOpenHandler\(\(\) => \(\{ action: 'deny' \}\)\)/);
+  assert.match(preload, /loadSection: id/);
+  assert.match(preload, /saveSection: \(id, payload\)/);
+  assert.ok(!preload.includes('shell:close-settings'), 'Закрытие настроек должно идти через проверенное сообщение дочернего UI');
+  assert.match(main, /proxy\.json/);
+  assert.match(main, /safeStorage/);
   const exe = join(root, 'release/win-unpacked/ЛЕГИОН-2.exe');
   if (existsSync(exe)) {
     const bundled = join(root, 'release/win-unpacked/resources/app.asar.unpacked/dist/renderer');
@@ -41,4 +46,16 @@ test('исходники демо и локальный бандл', async () =>
       assert.equal(readFileSync(join(bundled,file),'utf8'), readFileSync(join(root,'dist/renderer',file),'utf8'), 'в упакованной сборке уже эта версия: '+file);
     }
   }
+
+  const settingsHtml = readFileSync(join(root, 'dist/renderer/settings/index.html'), 'utf8');
+  const settingsApp = readFileSync(join(root, 'dist/renderer/settings/app.cjs'), 'utf8');
+  const settingsCss = readFileSync(join(root, 'dist/renderer/settings/styles/components.css'), 'utf8');
+  assert.match(settingsHtml, /id="settings-breadcrumbs"/);
+  assert.match(settingsHtml, /id="save-settings"/);
+  assert.match(settingsHtml, /navigation\/registry\.cjs/);
+  assert.ok(!settingsHtml.includes('proxy/index.html'), 'Страница прокси больше не загружается во вложенный iframe');
+  assert.match(settingsApp, /loadSection/);
+  assert.match(settingsApp, /saveSection/);
+  assert.match(settingsApp, /beforeClose/);
+  assert.match(settingsCss, /\.settings-button--primary/);
 });

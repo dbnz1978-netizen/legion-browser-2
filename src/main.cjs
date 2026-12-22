@@ -1,18 +1,26 @@
 'use strict';
 
 const { join } = require('node:path');
-const { app, BrowserWindow, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, safeStorage } = require('electron');
 
 const root = process.env.LEGION2_TEST_ROOT || join(__dirname, '..');
 const renderer = join(root, 'dist', 'renderer', 'index.html');
 const preload = join(__dirname, 'preload.cjs');
 const { SettingsController } = require('./settings/controller.cjs');
+const { ProxySettingsStore } = require('./settings/proxy-store.cjs');
 
 let mainWindow = null;
+let closeRequestPending = false;
+let allowWindowClose = false;
 const dataDirectory = process.env.LEGION2_TEST_PROFILE || join(app.getPath('appData'), 'legion-2-demo-v2');
 app.setPath('userData', dataDirectory);
+const proxySettings = new ProxySettingsStore({
+  filePath: join(dataDirectory, 'settings', 'proxy.json'),
+  legacyPath: join(dataDirectory, 'settings.json'),
+  safeStorage
+});
 const settings = new SettingsController({
-  path: join(dataDirectory, 'settings.json'),
+  sections: { proxy: proxySettings },
   channel: 'legion2:settings',
   getWindow: () => mainWindow
 });
@@ -24,6 +32,19 @@ app.whenReady().then(async () => {
     contents.on('will-navigate', event => event.preventDefault());
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
+  ipcMain.handle('shell:confirm-close', event => {
+    if (!trustedSender(event) || !mainWindow) throw new Error('Запрос закрытия отклонён.');
+    if (!closeRequestPending) return { closing: false };
+    allowWindowClose = true;
+    closeRequestPending = false;
+    mainWindow.close();
+    return { closing: true };
+  });
+  ipcMain.handle('shell:cancel-close', event => {
+    if (!trustedSender(event)) throw new Error('Запрос отмены закрытия отклонён.');
+    closeRequestPending = false;
+    return { canceled: true };
+  });
   ipcMain.handle('shell:action', (event, action) => {
     if (!trustedSender(event) || !mainWindow) throw new Error('Демонстрационное окно не является отправителем запроса.');
     switch (action) {
@@ -33,13 +54,6 @@ app.whenReady().then(async () => {
       default: throw new Error('Неизвестное действие окна.');
     }
     return { maximized: mainWindow.isMaximized() };
-  });
-  ipcMain.on('shell:close-settings', event => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
-    // Закрыть можно только встроенную страницу настроек, не окно браузера и не какой-либо внешний ресурс.
-    const senderPath = decodeURIComponent(event.senderFrame?.url || '');
-    if (!/\/dist\/renderer\/settings\/(?:proxy\/)?index\.html$/.test(senderPath)) return;
-    mainWindow.webContents.send('shell:close-settings');
   });
   await settings.register();
   createMainWindow();
@@ -69,6 +83,13 @@ function createMainWindow() {
   win.webContents.on('did-finish-load', updateMaximized);
   win.webContents.once('did-finish-load', () => {
     if (!win.isDestroyed()) win.show();
+  });
+  win.on('close', event => {
+    if (allowWindowClose) return;
+    event.preventDefault();
+    if (closeRequestPending) return;
+    closeRequestPending = true;
+    win.webContents.send('shell:request-app-close');
   });
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
