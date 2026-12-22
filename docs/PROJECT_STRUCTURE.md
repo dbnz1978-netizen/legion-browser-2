@@ -187,3 +187,52 @@ docs/
 Каждый файл имеет одну основную ответственность. Общие функции переиспользуются, но не собираются в неограниченный общий utils-файл. Ориентир 200–300 строк логики — повод для ревью, а не жёсткий запрет. Не нужно выделять каждую короткую функцию в отдельный файл; важно сохранять связность и понятные границы.
 
 Каждый раздел регистрируется явно, имеет собственный документ docs/settings/<id>.md, схему данных, тесты и независимое сохранение.
+
+## 7. Структура общей страницы настроек
+
+Целевой UI-каркас подробно описан в [SETTINGS_UI_STANDARD.md](SETTINGS_UI_STANDARD.md). Для всех настроек используется одна страница Renderer с общим контейнером и подключаемыми зарегистрированными страницами. Новые разделы не создают собственный iframe, sidebar, topbar, breadcrumbs или SaveBar.
+
+Целевое дерево Renderer:
+
+~~~text
+src/renderer/settings/
+  index.html
+  app.cjs
+  styles/
+    tokens.css
+    base.css
+    layout.css
+    components.css
+    forms.css
+    tables.css
+    utilities.css
+  navigation/
+    registry.cjs
+    router.cjs
+    breadcrumbs.cjs
+  components/
+    app-header.cjs
+    sidebar.cjs
+    page-header.cjs
+    breadcrumbs.cjs
+    card.cjs
+    form-field.cjs
+    save-bar.cjs
+    save-status.cjs
+    unsaved-changes.cjs
+    notification.cjs
+  sections/
+    <section-id>/
+      index.cjs
+      page.cjs
+      styles.css
+      pages/
+~~~
+
+Общие styles/ и components/ являются единственным источником оформления и общих UI-элементов. Локальный styles.css раздела может оформлять только уникальное содержимое, не меняя общие кнопки, поля, заголовки, карточки и дизайн-токены.
+
+navigation/ содержит статический реестр и дерево маршрутов. Хлебные крошки вычисляются из метаданных активного маршрута. SaveBar размещается оболочкой в фиксированной общей зоне; её состояние привязано к черновику текущего раздела.
+
+Текущее разделение: src/renderer/settings/index.html, navigation.cjs и settings.css дают начальную оболочку; proxy/index.html, proxy.cjs и proxy.css остаются legacy iframe-страницей. Они не считаются реализацией целевой системы и должны быть мигрированы вместе с тестами и сборкой.
+
+Не добавлять второй полноценный раздел, пока proxy не переведён на общий UI-контракт и не пройдёт приёмочный чек-лист SETTINGS_UI_STANDARD.md.
