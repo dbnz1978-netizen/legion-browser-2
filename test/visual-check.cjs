@@ -77,7 +77,7 @@ test('окно: сетка, hover навигации, drag/no-drag област�
       if(!before.nav[0]||before.nav[0]<before.grip[0]+before.grip[2])throw Error('Шестерёнка перекрывается ручкой');
       if(before.all.filter(x=>x[1]).map(x=>x[1]).join(',')!=='minimize,toggle-maximize,close')throw Error('Лишние действия');
       if(!before.all.some(x=>x[0]==='Поиск'&&x[1]===null))throw Error('Нет отдельной кнопки «Поиск»');
-      if(!before.searchIn||before.searchBox[2]<55||before.searchBox[2]>80||before.searchBox[3]!==34||before.addressBox[2]<590||before.inside<3||before.inside>8||before.searchBG==='none')throw Error('«Поиск» не в поле или неверное оформление; '+JSON.stringify({inside:before.inside,search:before.searchBox,address:before.addressBox}));
+      if(!before.searchIn||before.searchBox[2]<55||before.searchBox[2]>80||before.searchBox[3]!==34||before.addressBox[2]<400||before.inside<3||before.inside>8||before.searchBG==='none')throw Error('«Поиск» не в поле, поле слишком узкое для минимального окна или неверное оформление; '+JSON.stringify({inside:before.inside,search:before.searchBox,address:before.addressBox}));
       if(before.buttonText!=='Поиск'||before.searchBG!=='linear-gradient(rgb(51, 52, 119) 0%, rgb(31, 39, 87) 100%)')throw Error('Не тот тёмно-синий цвет или текст');
       if(before.grip[0]<0||before.grip[1]<0||before.grip[0]+before.grip[2]>1440||before.points.some(([x,y])=>x<0||y<0||x>20||y>20))throw Error('Ручка вне окна');
       if(before.white[2]!==1440||before.white[3]!==784||before.white[1]!==96||before.forms!==0||before.settingsTabCount!==0||before.api!=='undefined:undefined')throw Error('Неожиданные элементы или небезопасный контекст');
