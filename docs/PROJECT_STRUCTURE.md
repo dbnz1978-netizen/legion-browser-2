@@ -93,7 +93,7 @@ src/renderer/settings/ содержит внутренние страницы с
 | src/preload.cjs | src/preload.cjs до появления нескольких мостов; затем src/preload/ |
 | src/renderer/window.cjs | src/renderer/browser/shell/ и tabs/ |
 | src/settings/controller.cjs | src/main/settings/ |
-| src/settings/proxies.cjs | src/main/network/proxy/ и src/main/storage/ после разделения сетевой логики и хранилища |
+| src/settings/controller.cjs, proxy-format.cjs, proxy-store.cjs | src/main/settings/ и src/main/network/proxy/ после дальнейшего перемещения по слоям |
 | src/renderer/settings/ | src/renderer/settings/ |
 | index.html, styles.css | src/renderer/app/ после обновления сборочного сценария |
 | test/*.cjs | test/unit/, integration/ или security/ по назначению |
@@ -270,4 +270,4 @@ src/settings/
 
 Старый src/renderer/settings/navigation.cjs, settings.css и вложенные src/renderer/settings/proxy/* удаляются как неиспользуемые legacy-файлы. Вкладка настроек всё ещё загружается в одном iframe верхнего уровня браузерной оболочки; отдельный iframe на каждый раздел больше не используется.
 
-В реестре пока активен только proxy. Перед добавлением следующего раздела необходимо запустить Windows-приёмку, проверить миграцию старого файла и сборку по SETTINGS_UI_STANDARD.md.
+В реестре пока активен только proxy. Windows CI 51165135706 подтвердил тесты, Electron UI, DPAPI-миграцию синтетического legacy-профиля и NSIS-сборку. Перед обновлением существующей установки необходимо проверить копию реального userData-профиля.
