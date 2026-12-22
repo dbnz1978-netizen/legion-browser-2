@@ -42,7 +42,10 @@ test('нормализация адреса, типов и портов прок
     { type: 'http', host: 'localhost', port: 80.1 },
     { type: 'http', host: 'localhost:80', port: 80 },
     { type: 'http', host: 'localhost', port: 80, password: 123 },
-    { type: 'http', host: 'localhost', port: 80, clearPassword: 'yes' }
+    { type: 'http', host: 'localhost', port: 80, clearPassword: 'yes' },
+    { ...sample(), unexpected: 'not-allowed' },
+    { ...sample(), hasPassword: true },
+    { ...sample(), createdAt: '2026-01-01T00:00:00Z' }
   ]) assert.throws(() => normalizeProxyFields(bad));
 });
 
@@ -77,12 +80,16 @@ test('пароли не возвращаются renderer и не сохраня
     assert.ok(before);
     assert.equal(readFileSync(file, 'utf8').includes('secret-for-test'), false);
 
-    await store.save({ proxies: [{ ...row, password: '' }] });
+    const update = {
+      id: row.id, type: row.type, host: row.host, port: row.port,
+      username: row.username, password: ''
+    };
+    await store.save({ proxies: [update] });
     const after = readJson(file).settings.proxies[0].passwordEncrypted;
     assert.equal(after, before, 'пустое поле при редактировании оставляет сохранённый пароль');
     assert.equal((await store.load()).proxies[0].hasPassword, true);
 
-    const cleared = await store.save({ proxies: [{ ...row, clearPassword: true }] });
+    const cleared = await store.save({ proxies: [{ ...update, clearPassword: true }] });
     assert.equal(cleared.proxies[0].hasPassword, false);
     assert.equal(readJson(file).settings.proxies[0].passwordEncrypted, null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -125,6 +132,64 @@ test('миграция старого settings.json: данные перенос
     assert.ok(backup.ciphertext);
     assert.equal(readFileSync(backupPath, 'utf8').includes('legacy-secret'), false);
     assert.equal(Buffer.from(backup.ciphertext, 'base64').toString('utf8'), 'mock-encrypted:' + raw);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('legacy-файл без паролей получает неизменённую JSON-резервную копию', async () => {
+  const dir = scratch();
+  try {
+    const legacyPath = join(dir, 'settings.json');
+    const legacy = {
+      version: 1,
+      settings: {
+        proxies: [{
+          id: 'legacy-no-secret', type: 'http', host: 'legacy.proxy.test', port: 8080,
+          username: 'no-secret-user', password: '',
+          createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-02T00:00:00.000Z'
+        }]
+      }
+    };
+    const raw = JSON.stringify(legacy, null, 2);
+    writeFileSync(legacyPath, raw);
+    const result = await makeStore(dir).load();
+    assert.equal(result.proxies.length, 1);
+    assert.equal(result.proxies[0].hasPassword, false);
+    assert.equal(existsSync(legacyPath), false);
+    assert.equal(existsSync(legacyPath + '.legacy-backup.json'), true);
+    assert.equal(readFileSync(legacyPath + '.legacy-backup.json', 'utf8'), raw);
+    assert.equal(readJson(join(dir, 'settings', 'proxy.json')).settings.proxies[0].passwordEncrypted, null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('legacy-файл с неизвестным полем отклоняется без удаления или изменения исходника', async () => {
+  const dir = scratch();
+  try {
+    const legacyPath = join(dir, 'settings.json');
+    const legacy = {
+      version: 1,
+      settings: {
+        unexpected: 'must-not-be-migrated',
+        proxies: [{
+          id: 'legacy-invalid', type: 'http', host: 'localhost', port: 8080, username: '',
+          password: '', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z'
+        }]
+      }
+    };
+    const raw = JSON.stringify(legacy);
+    writeFileSync(legacyPath, raw);
+    await assert.rejects(makeStore(dir).load(), /неизвестный формат/);
+    assert.equal(readFileSync(legacyPath, 'utf8'), raw);
+    assert.equal(existsSync(join(dir, 'settings', 'proxy.json')), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('неизвестные поля в payload сохранения отклоняются до записи', async () => {
+  const dir = scratch();
+  try {
+    const store = makeStore(dir);
+    await assert.rejects(store.save({ proxies: [], unexpected: true }), /Некорректный список прокси/);
+    await assert.rejects(store.save({ proxies: [{ ...sample(), extra: true }] }), /неизвестное поле/);
+    assert.equal(existsSync(join(dir, 'settings', 'proxy.json')), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

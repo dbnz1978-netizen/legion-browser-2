@@ -8,7 +8,7 @@ const PROXY_SCHEMA_VERSION = 1;
 const MAX_PROXIES = 1000;
 const MAX_SECRET_LENGTH = 4096;
 const MAX_SETTINGS_FILE_BYTES = 8 * 1024 * 1024;
-const INPUT_KEYS = new Set(['id', 'type', 'host', 'port', 'username', 'password', 'clearPassword', 'createdAt', 'updatedAt', 'hasPassword']);
+const INPUT_KEYS = new Set(['type', 'host', 'port', 'username', 'password', 'clearPassword']);
 const STORED_KEYS = new Set(['id', 'type', 'host', 'port', 'username', 'passwordEncrypted', 'createdAt', 'updatedAt']);
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -43,9 +43,6 @@ function normalizeProxyFields(input) {
   }
   if (username.length > 1024 || password.length > MAX_SECRET_LENGTH) {
     throw new Error('Логин или пароль превышает допустимую длину.');
-  }
-  if (input.hasPassword !== undefined && typeof input.hasPassword !== 'boolean') {
-    throw new Error('Некорректный признак сохранённого пароля.');
   }
   if (input.clearPassword !== undefined && typeof input.clearPassword !== 'boolean') {
     throw new Error('Некорректный флаг удаления пароля.');

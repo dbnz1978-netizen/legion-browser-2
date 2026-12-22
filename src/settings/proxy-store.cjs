@@ -148,7 +148,13 @@ class ProxySettingsStore {
           typeof raw.id !== 'string' || !raw.id || raw.id.length > 128) {
         throw new Error('В старом settings.json найдена неизвестная или некорректная запись. Миграция остановлена.');
       }
-      const fields = normalizeProxyFields(raw);
+      const fields = normalizeProxyFields({
+        type: raw.type,
+        host: raw.host,
+        port: raw.port,
+        username: raw.username ?? '',
+        password: raw.password ?? ''
+      });
       if (!Number.isFinite(Date.parse(raw.createdAt)) || !Number.isFinite(Date.parse(raw.updatedAt))) {
         throw new Error('В старом settings.json найдены некорректные даты. Миграция остановлена.');
       }
@@ -207,7 +213,8 @@ class ProxySettingsStore {
 
   save(payload) {
     return this.#run(async () => {
-      if (!isRecord(payload) || !Array.isArray(payload.proxies) || payload.proxies.length > MAX_PROXIES) {
+      if (!isRecord(payload) || Object.keys(payload).some(key => key !== 'proxies') ||
+          !Array.isArray(payload.proxies) || payload.proxies.length > MAX_PROXIES) {
         throw new Error('Некорректный список прокси.');
       }
       const previous = new Map(this.#records.map(row => [row.id, row]));
@@ -215,14 +222,16 @@ class ProxySettingsStore {
       const next = [];
 
       for (const input of payload.proxies) {
-        const normalized = normalizeProxyFields(input);
+        if (!isRecord(input)) throw new Error('Некорректная запись прокси.');
+        const { id: requestedId, ...fields } = input;
+        const normalized = normalizeProxyFields(fields);
         let id;
         let old = null;
-        if (input.id !== undefined) {
-          if (typeof input.id !== 'string' || !previous.has(input.id)) {
+        if (requestedId !== undefined) {
+          if (typeof requestedId !== 'string' || !previous.has(requestedId)) {
             throw new Error('Неизвестный идентификатор прокси.');
           }
-          id = input.id;
+          id = requestedId;
           old = previous.get(id);
         } else {
           id = randomUUID();
