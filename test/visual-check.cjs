@@ -31,7 +31,7 @@ test('окно: сетка, hover навигации, drag/no-drag област�
     app.setPath('userData',${JSON.stringify(path.join(tmp,'profile'))});
     let active;
     const register=ipcMain.handle.bind(ipcMain);
-    ipcMain.handle=(channel,fn)=>register(channel,(event,action)=>{if(!active)throw Error('Модуль до окна');return fn(event,action);});
+    ipcMain.handle=(channel,fn)=>register(channel,(event,...args)=>{if(!active)throw Error('Модуль до окна');return fn(event,...args);});
     app.once('browser-window-created',(_,win)=>{if(!active)active=win;});
     const pause=ms=>new Promise(r=>setTimeout(r,ms));
     app.whenReady().then(async()=>{
