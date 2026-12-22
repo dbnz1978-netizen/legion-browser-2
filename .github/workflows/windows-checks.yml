@@ -38,5 +38,8 @@ jobs:
       - name: Run Electron settings integration test
         run: npx electron test/settings-ui.cjs
 
+      - name: Run real Windows DPAPI migration test
+        run: npx electron test/settings-migration.cjs
+
       - name: Build Windows installer
         run: npm run dist
