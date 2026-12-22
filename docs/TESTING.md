@@ -26,6 +26,7 @@
 - test/visual-check.cjs — размеры окна и панелей, положение кнопок, состояние окна, настройки, drag/no-drag области верхней панели и hover-правило навигации.
 - test/settings-ui.cjs — Electron-интеграционный сценарий единой страницы Settings Shell: маршруты, хлебные крошки, SaveBar, черновик, защита от закрытия с несохранёнными изменениями и проверка single-instance lock со вторым процессом.
 - test/settings-migration.cjs — Windows-only Electron-интеграционный тест старого settings.json с реальным DPAPI/safeStorage: миграция, расшифровка нового пароля и резервной копии.
+- test/build-dependency-smoke.cjs — проверка ESM/CommonJS-совместимости plist, API minimatch/semver, tar create/extract и загрузки node-gyp 13 в Node.js 24.15+.
 - test/restart-stage.cjs и test/restart-verify.cjs — два отдельных Electron-процесса, проверяющие сохранность proxy.json и зашифрованного пароля после полного перезапуска.
 
 ## 4. Матрица для будущих функций
@@ -110,7 +111,7 @@
 
 Workflow: .github/workflows/windows-checks.yml.
 
-Он запускается при push в main, pull request в main и вручную через GitHub Actions. Использует Windows runner и Node.js 24. Шаги: установка npm-зависимостей, стандартные тесты, UI-интеграционный сценарий Electron, отдельная миграция старого settings.json с реальным Windows DPAPI/safeStorage и сборка NSIS-установщика без публикации релиза.
+Он запускается при push в main, pull request в main и вручную через GitHub Actions. Использует Windows runner и Node.js 24.15+. Шаги: установка npm-зависимостей, стандартные тесты, UI-интеграционный сценарий Electron, отдельная миграция старого settings.json с реальным Windows DPAPI/safeStorage и сборка NSIS-установщика без публикации релиза.
 
 Успешный workflow подтверждает прохождение тестов и сборки на Windows runner. Он не заменяет проверку установленной программы на пользовательском компьютере и не означает, что релиз опубликован.
 
