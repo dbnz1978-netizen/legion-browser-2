@@ -110,7 +110,7 @@
 
 Workflow: .github/workflows/windows-checks.yml.
 
-Он запускается при push в main, pull request в main и вручную через GitHub Actions. Использует Windows runner и Node.js 24. Шаги: установка npm-зависимостей, стандартные тесты, UI-интеграционный сценарий Electron, отдельная миграция старого settings.json с реальным Windows DPAPI/safeStorage и сборка NSIS-установщика без публикации релиза.
+Он запускается при push в main, pull request в main и вручную через GitHub Actions. Использует Windows runner и Node.js 24.15+. Шаги: установка npm-зависимостей, стандартные тесты, UI-интеграционный сценарий Electron, отдельная миграция старого settings.json с реальным Windows DPAPI/safeStorage и сборка NSIS-установщика без публикации релиза.
 
 Успешный workflow подтверждает прохождение тестов и сборки на Windows runner. Он не заменяет проверку установленной программы на пользовательском компьютере и не означает, что релиз опубликован.
 

@@ -34,9 +34,14 @@ test('electron-builder and its CommonJS consumers load patched plist ESM exports
 
 test('app-builder-lib resolves the patched minimatch and semver APIs', () => {
   const minimatch = appBuilderRequire('minimatch');
+  const universalMinimatch = universalRequire('minimatch');
   const semver = appBuilderRequire('semver');
-  assert.equal(typeof minimatch.minimatch, 'function');
-  assert.equal(minimatch.minimatch('assets/icons/app.ico', '**/*.ico'), true);
+  assert.equal(JSON.parse(fs.readFileSync(appBuilderRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
+  assert.equal(JSON.parse(fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
+  for (const matcher of [minimatch, universalMinimatch]) {
+    assert.equal(typeof matcher.minimatch, 'function');
+    assert.equal(matcher.minimatch('assets/icons/app.ico', '**/*.ico'), true);
+  }
   assert.equal(semver.satisfies('45.8.2', '^45.0.0'), true);
 });
 
@@ -66,7 +71,9 @@ test('app-builder-lib tar v8 can create and extract an archive used by the build
 
 test('electron-rebuild resolves node-gyp 13 API after the scoped override', () => {
   const nodeGypPath = rebuildRequire.resolve('node-gyp');
+  const nodeGypPackage = JSON.parse(fs.readFileSync(rebuildRequire.resolve('node-gyp/package.json'), 'utf8'));
   const nodeGyp = rebuildRequire('node-gyp');
+  assert.equal(nodeGypPackage.version, '13.2.0');
   assert.ok(nodeGypPath.endsWith(path.join('node-gyp', 'lib', 'node-gyp.js')));
   assert.ok(nodeGyp);
 });
