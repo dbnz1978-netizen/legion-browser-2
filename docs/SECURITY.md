@@ -114,3 +114,8 @@ Preload публикует ограниченные объекты legionWindow 
 - Миграция старого файла выполняется только после создания резервной копии и проверки схемы; исходник не удаляется до подтверждения успеха.
 
 Подробные правила формата файлов, версий схем и сохранения описаны в [SETTINGS_ARCHITECTURE.md](SETTINGS_ARCHITECTURE.md).
+
+
+### Production dependency audit
+
+The Windows workflow runs `npm audit --omit=dev --audit-level=moderate` as a required gate. Dependency versions and GitHub Actions are checked weekly by Dependabot; vulnerable transitive production dependencies should be fixed with a compatible override or upstream update, not by an unreviewed breaking downgrade.

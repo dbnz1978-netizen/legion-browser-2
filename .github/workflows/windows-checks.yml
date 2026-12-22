@@ -33,8 +33,7 @@ jobs:
         run: node scripts/ensure-electron.mjs
 
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=moderate
 
       - name: Build renderer and run automated tests
         run: npm test
