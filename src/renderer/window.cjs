@@ -16,6 +16,7 @@
 
   const tabs = new Map();
   let activeTabId = 'home';
+  let previousTabId = null;
   let tabSequence = 0;
 
   tabs.set('home', {
@@ -46,6 +47,7 @@
 
   const activateTab = id => {
     if (!tabs.has(id)) return;
+    if (activeTabId !== id) previousTabId = activeTabId;
     activeTabId = id;
     for (const [tabId, item] of tabs) {
       const active = tabId === id;
@@ -67,6 +69,7 @@
     tab.id = id;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', 'false');
+    tab.setAttribute('aria-controls', 'page-' + id);
     tab.tabIndex = -1;
     tab.dataset.tabId = id;
     tab.dataset.tabType = type;
@@ -94,6 +97,7 @@
     page.className = 'tab-page';
     page.id = 'page-' + id;
     page.setAttribute('role', 'tabpanel');
+    page.setAttribute('aria-labelledby', id);
     page.dataset.tabPage = id;
     page.dataset.tabType = type;
     page.setAttribute('aria-label', title);
@@ -127,13 +131,22 @@
     tabs.delete(id);
 
     if (wasActive) {
-      const remaining = Array.from(tabs.values());
-      if (remaining.length === 0) {
-        createTab('newtab');
+      const restore = previousTabId && tabs.has(previousTabId) ? previousTabId : null;
+      activeTabId = null;
+      previousTabId = null;
+      if (restore) {
+        activateTab(restore);
       } else {
-        const next = remaining[Math.min(Math.max(oldIndex, 0), remaining.length - 1)];
-        activateTab(next.id);
+        const remaining = Array.from(tabs.values());
+        if (remaining.length === 0) {
+          createTab('newtab');
+        } else {
+          const next = remaining[Math.min(Math.max(oldIndex, 0), remaining.length - 1)];
+          activateTab(next.id);
+        }
       }
+    } else if (previousTabId === id) {
+      previousTabId = activeTabId;
     }
   };
 

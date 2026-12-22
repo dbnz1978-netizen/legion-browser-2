@@ -39,19 +39,24 @@ async function scenario(){
   };
   // Адрес читаем при каждом действии: старый Bootstrap/фрейм исчезает при перезагрузке iframe.
   const normal=async()=>{await js('document.querySelector("#settings-button").click();true');await ready(' открыть');};
+  let returnTabId = null;
   const close=async()=>{
     const frame=settingsFrame();
     check(Boolean(frame),'Нет страницы настроек во вкладке');
     await frame.executeJavaScript('document.getElementById("settings-back").click()',true);
-    await waitFor(()=>js('!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active")?.dataset.tabType==="newtab"'),'Вкладка настроек не закрылась или не вернулись на предыдущую вкладку');
+    const restored = '!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active")?.dataset.tabId === ' + JSON.stringify(returnTabId);
+    await waitFor(()=>js(restored),'Вкладка настроек не закрылась или не вернулись на предыдущую вкладку');
   };
   const rows=()=>JSON.parse(fs.readFileSync(file,'utf8')).settings.proxies;
   const editField=async(id,value)=>pjs(`(()=>{const i=document.getElementById(${JSON.stringify(id)});i.value=${JSON.stringify(value)};i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));return i.value;})()`);
   const submit=async()=>pjs('document.querySelector("#proxy-form button[type=submit]").click();true');
   win.webContents.once('did-finish-load',()=>finish('WEB_LOAD'));
   finish('READY_WINDOW '+opened);
+  await js('document.getElementById("new-tab").click();true');
+  returnTabId = await js('document.querySelector(".tab.active").dataset.tabId');
   await normal();
   check(await js('Boolean(document.querySelector(".tab[data-tab-type=settings].active"))'),'Вкладка настроек не показана');
+  check(await js('document.querySelectorAll(".tab[data-tab-type=settings]").length')===1,'Шестерёнка создала дубликат вкладки настроек');
   check(await pjs('document.getElementById("storage-path").textContent')===file,'Не выведен путь settings.json');
   check(await pjs('document.getElementById("proxy-editor-section").hidden'),'Пустой раздел — формы нет');
   same(await pjs('Array.from(document.querySelectorAll("#proxy-type option")).map(o=>o.value)'),['http','https','socks4','socks5'],'Типы');
