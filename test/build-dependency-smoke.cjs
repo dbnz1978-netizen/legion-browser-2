@@ -39,9 +39,9 @@ test('app-builder-lib resolves the patched minimatch and semver APIs', () => {
     fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')
   ).version;
   const semver = appBuilderRequire('semver');
-  assert.equal(universalMinimatchVersion, '11.0.8');
-  assert.equal(JSON.parse(fs.readFileSync(appBuilderRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
-  assert.equal(JSON.parse(fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.8');
+  assert.equal(universalMinimatchVersion, '11.0.20');
+  assert.equal(JSON.parse(fs.readFileSync(appBuilderRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.20');
+  assert.equal(JSON.parse(fs.readFileSync(universalRequire.resolve('minimatch/package.json'), 'utf8')).version, '11.0.20');
   for (const matcher of [minimatch, universalMinimatch]) {
     assert.equal(typeof matcher.minimatch, 'function');
     assert.equal(matcher.minimatch('assets/icons/app.ico', '**/*.ico'), true);

@@ -132,3 +132,8 @@ Main получает `app.requestSingleInstanceLock()` до запуска ок
 
 
 Полный `npm audit` также выводится в CI для dev/build зависимостей. Эти findings анализируются отдельно: production gate блокирует moderate/high в runtime, а dev advisory фиксируется и устраняется через совместимые обновления, overrides или замену build-инструмента. Не применять `npm audit fix --force` без проверки совместимости Electron и electron-builder.
+
+
+### Dependency override policy
+
+The Windows packaging toolchain may require scoped npm overrides while upstream patch releases are pending. Keep the override and lockfile aligned, and verify transitive packages with `npm audit` plus maintainers' security advisories (including advisories not yet mirrored into npm audit). Current pinned build-tool fixes are minimatch 11.0.20, semver 7.8.6, tar 8.0.5, node-gyp 13.2.0 and plist 5.1.2. These are build-time dependencies; the required production audit remains a separate release gate.
