@@ -21,7 +21,7 @@
     "test:integration": "electron test/settings-ui.cjs && electron test/settings-migration.cjs"
   },
   "devDependencies": {
-    "electron": "45.6.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1",
     "isomorphic-git": "^1.45.16"
   },
