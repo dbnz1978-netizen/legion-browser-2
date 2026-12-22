@@ -15,6 +15,14 @@ function notesFor(version) {
   let text = existsSync(path) ? readFileSync(path, 'utf8') : '# История изменений\n';
   let lines = text.split(/\r?\n/);
   let start = lines.findIndex(line => line.startsWith('## ') && line.includes(version));
+  const draft = lines.findIndex(line => /^## \[(В разработке|Unreleased)\]/i.test(line));
+  if (start < 0 && draft >= 0) {
+    // Незавершённые примечания превращаются в раздел выпускаемой версии.
+    lines[draft] = `## [${version}] - ${new Date().toISOString().slice(0, 10)}`;
+    text = lines.join('\n');
+    writeFileSync(path, text);
+    start = draft;
+  }
   if (start < 0) {
     const date = new Date().toISOString().slice(0, 10);
     const firstLine = text.indexOf('\n');
