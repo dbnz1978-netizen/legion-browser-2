@@ -32,6 +32,31 @@ jobs:
       - name: Ensure Electron runtime is installed
         run: node scripts/ensure-electron.mjs
 
+      - name: Report complete dependency audit
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP "npm-audit.json"
+          $raw = npm audit --json 2>$null
+          $auditExitCode = $LASTEXITCODE
+          $raw | Set-Content -Path $report -Encoding utf8
+          try {
+            $audit = Get-Content -Raw $report | ConvertFrom-Json
+            $summary = $audit.metadata.vulnerabilities
+            Write-Output ("Full dependency audit: info={0}; low={1}; moderate={2}; high={3}; critical={4}" -f $summary.info, $summary.low, $summary.moderate, $summary.high, $summary.critical)
+            if ($audit.vulnerabilities) {
+              $audit.vulnerabilities.PSObject.Properties | ForEach-Object {
+                $item = $_.Value
+                $via = @($item.via | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.name } }) -join ", "
+                $fix = if ($null -eq $item.fixAvailable) { "unknown" } else { $item.fixAvailable | ConvertTo-Json -Compress }
+                Write-Output ("{0}: severity={1}; direct={2}; fixAvailable={3}; via={4}" -f $_.Name, $item.severity, $item.isDirect, $fix, $via)
+              }
+            }
+          } catch {
+            Write-Output ("Full npm audit report could not be parsed: {0}" -f $_.Exception.Message)
+            Write-Output ("npm audit exit code: {0}" -f $auditExitCode)
+          }
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=moderate
 
