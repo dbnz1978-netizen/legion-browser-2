@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Ensure Electron runtime is installed
+        run: node scripts/ensure-electron.mjs
+
       - name: Build renderer and run automated tests
         run: npm test
 
