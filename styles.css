@@ -49,6 +49,19 @@ body {
   -webkit-app-region: drag;
 }
 
+/*
+ * В Electron область drag игнорирует события мыши.
+ * Все интерактивные зоны шапки явно исключаются из перетаскивания.
+ * Пустое пространство и отдельная ручка сохраняют возможность двигать окно.
+ */
+.header .nav,
+.header .address,
+.header .window-controls,
+.header button,
+.header input {
+  -webkit-app-region: no-drag;
+}
+
 .window-drag-grip {
   position: absolute;
   top: 7px;
@@ -94,6 +107,15 @@ body {
   width: 20px;
   height: 20px;
   display: block;
+}
+
+/* Навигационные значки снова получают hover после возврата pointer events. */
+.nav .icon-button {
+  transition: background-color 120ms ease;
+}
+
+.nav .icon-button:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Поле и «Поиск» — оформление без подключения ввода и поискового сервиса. */

@@ -8,7 +8,10 @@ const { spawn } = require('node:child_process');
 const root=path.join(__dirname,'..');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'legion2-ui-'));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-test('окно: сетка, шестерёнка, «Поиск», белая область и разворачивание', async () => {
+test('окно: сетка, hover навигации, drag/no-drag области, вкладки и разворачивание', async () => {
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.match(css, /\.nav \.icon-button:hover\s*\{[^}]*background:/s, 'У навигации должен быть hover-фон');
+  assert.match(css, /\.header \.nav,[\s\S]*?-webkit-app-region:\s*no-drag;/, 'Интерактивная шапка должна быть исключена из drag-региона');
   const file=path.join(tmp,'result.txt');
   const worker=path.join(tmp,'capture.cjs');
   const inspectSettingsTab = () => {
@@ -48,6 +51,10 @@ test('окно: сетка, шестерёнка, «Поиск», белая о�
         inside:Math.round(a.right-s.right),search:[btn.getBoundingClientRect().x,btn.getBoundingClientRect().y,btn.getBoundingClientRect().width,btn.getBoundingClientRect().height],address:[a.x,a.y,a.width,a.height],white:B('.viewport'),max:b.title,
         icons:[...b.querySelectorAll('svg')].filter(s=>getComputedStyle(s).display!=='none').map(s=>s.getAttribute('class')),
         iconColors:[...g.querySelectorAll('svg')].map(s=>getComputedStyle(s).color),drag:getComputedStyle(document.querySelector('.header')).webkitAppRegion,
+        appRegions:{nav:getComputedStyle(document.querySelector('.nav')).webkitAppRegion,address:getComputedStyle(document.querySelector('.address')).webkitAppRegion,
+          settings:getComputedStyle(document.querySelector('#settings-button')).webkitAppRegion,search:getComputedStyle(document.querySelector('.search-button')).webkitAppRegion,
+          windowControls:getComputedStyle(document.querySelector('.window-controls')).webkitAppRegion,windowButton:getComputedStyle(document.querySelector('.window-control')).webkitAppRegion,
+          grip:getComputedStyle(g).webkitAppRegion},
         searchBG:getComputedStyle(document.querySelector('.search-button')).backgroundImage,
         plusMargin:getComputedStyle(document.querySelector('.new-tab')).marginBottom,plusAlign:getComputedStyle(document.querySelector('.tabbar')).alignItems,
         gripHint:g.getAttribute('title'),gripBorder:getComputedStyle(g).borderTopWidth,gripBG:getComputedStyle(g).backgroundColor,gripShadow:getComputedStyle(g).boxShadow,clickThrough:getComputedStyle(g).pointerEvents,
@@ -64,6 +71,8 @@ test('окно: сетка, шестерёнка, «Поиск», белая о�
       if(before.gripHint!=='Перетащить')throw Error('Неверная подсказка ручки');
       if(before.gripBorder!=='0px'||!['rgba(0, 0, 0, 0)','transparent'].includes(before.gripBG)||before.gripShadow!=='none')throw Error('Остались рамка, фон или тень квадратной кнопки');
       if(before.clickThrough==='none'||before.drag!=='drag')throw Error('Нет рабочей области перетаскивания: '+JSON.stringify(before));
+      const interactiveRegions=['nav','address','settings','search','windowControls','windowButton'];
+      if(interactiveRegions.some(name=>before.appRegions[name]!=='no-drag')||before.appRegions.grip!=='drag')throw Error('Неверные drag/no-drag области шапки: '+JSON.stringify(before.appRegions));
       if(before.order.join(',')!=='Настройки,Назад,Вперёд,Обновить,Домой')throw Error('Неверен порядок левой навигации: '+JSON.stringify(before.order));
       if(!before.nav[0]||before.nav[0]<before.grip[0]+before.grip[2])throw Error('Шестерёнка перекрывается ручкой');
       if(before.all.filter(x=>x[1]).map(x=>x[1]).join(',')!=='minimize,toggle-maximize,close')throw Error('Лишние действия');
