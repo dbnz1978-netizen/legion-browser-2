@@ -119,3 +119,8 @@ Preload публикует ограниченные объекты legionWindow 
 ### Production dependency audit
 
 The Windows workflow runs `npm audit --omit=dev --audit-level=moderate` as a required gate. Dependency versions and GitHub Actions are checked weekly by Dependabot; vulnerable transitive production dependencies should be fixed with a compatible override or upstream update, not by an unreviewed breaking downgrade.
+
+
+### Межпроцессное хранение
+
+Тест `npm run verify:relaunch` создаёт временный профиль в одном процессе Electron, завершает его и открывает тот же профиль во втором процессе. Он проверяет, что proxy.json читается повторно, а пароль расшифровывается только через Electron safeStorage/DPAPI. Эта проверка дополняет unit-тесты и проверку миграции.

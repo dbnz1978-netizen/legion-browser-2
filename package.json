@@ -12,13 +12,13 @@
     "start": "node scripts/build.mjs && electron .",
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test test/settings.test.cjs test/settings-navigation.test.cjs test/release.test.cjs test/main.test.cjs test/visual-check.cjs",
-    "verify:relaunch": "node test/restart-verify.cjs node_modules/electron/dist/electron.exe",
+    "verify:relaunch": "node scripts/build.mjs && node test/restart-verify.cjs node_modules/electron/dist/electron.exe",
     "dist": "node scripts/build.mjs && electron-builder --win nsis --x64 --publish never",
     "release": "node scripts/release.mjs",
     "update:download": "node scripts/download-release.mjs",
     "repo:push": "node scripts/publish-source.mjs",
     "postinstall": "node scripts/ensure-electron.mjs",
-    "test:integration": "electron test/settings-ui.cjs && electron test/settings-migration.cjs"
+    "test:integration": "electron test/settings-ui.cjs && electron test/settings-migration.cjs && npm run verify:relaunch"
   },
   "devDependencies": {
     "electron": "45.8.2",

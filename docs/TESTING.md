@@ -13,7 +13,7 @@
 | npm test | Сначала собирает dist/renderer, затем запускает стандартные Node/Electron-тесты из package.json |
 | npm run build | Пересборка интерфейса и проверка копирования исходных файлов |
 | npm run dist | Локальная упаковка Windows NSIS |
-| npm run verify:relaunch | Сценарий проверки перезапуска Electron |
+| npm run verify:relaunch | Два независимых Electron-процесса: создание proxy.json, выход первого процесса и чтение/расшифровка записи во втором |
 | node_modules/.bin/electron test/settings-ui.cjs | Отдельная интеграционная проверка страницы настроек в Electron, не включённая в стандартный npm test |
 
 Для каждого push в main и pull request в main GitHub Actions выполняет Windows-проверку: npm ci, проверку production-зависимостей через npm audit (отчётный, неблокирующий шаг), npm test, npm run test:integration и npm run dist. Перед коммитом изменения, затрагивающего интерфейс или обработчики Electron, локально запускать npm test на Windows с установленными зависимостями. Если запуск теста невозможен, указать это явно в отчёте; статический анализ не называть успешным запуском интеграционного теста.
@@ -26,7 +26,7 @@
 - test/visual-check.cjs — размеры окна и панелей, положение кнопок, состояние окна, настройки, drag/no-drag области верхней панели и hover-правило навигации.
 - test/settings-ui.cjs — Electron-интеграционный сценарий единой страницы Settings Shell во внутренней вкладке браузера: маршруты, хлебные крошки, SaveBar, черновик, проверка несохранённых изменений при закрытии вкладки и приложения, безопасное хранение пароля.
 - test/settings-migration.cjs — Windows-only Electron-интеграционный тест старого settings.json с реальным DPAPI/safeStorage: миграция, расшифровка нового пароля и резервной копии.
-- test/restart-stage.cjs и test/restart-verify.cjs — вспомогательные этапы проверки перезапуска.
+- test/restart-stage.cjs и test/restart-verify.cjs — два отдельных Electron-процесса, проверяющие сохранность proxy.json и зашифрованного пароля после полного перезапуска.
 
 ## 4. Матрица для будущих функций
 
