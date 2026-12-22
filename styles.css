@@ -201,7 +201,7 @@ body {
 .window-control.window-control.is-maximized .window-icon-restore { display: block; }
 .window-control:focus { outline: none; }
 
-/* Нижняя панель вкладок. В покое одна вкладка, «+» сразу справа от неё. */
+/* Панель вкладок: вкладки переключают собственные страницы внутри окна. */
 .tabbar {
   position: relative;
   flex: 0 0 40px;
@@ -221,11 +221,15 @@ body {
   align-items: center;
   justify-content: center;
   margin-bottom: 5px;
+  padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 9px;
   color: var(--text-bright);
   background: rgba(255, 255, 255, 0.075);
+  cursor: pointer;
 }
+.new-tab:hover { background: rgba(255, 255, 255, 0.14); }
+.new-tab:focus-visible { outline: 2px solid #8aa5df; outline-offset: 2px; }
 
 .new-tab svg {
   width: 15px;
@@ -234,30 +238,42 @@ body {
 }
 
 .tab-list {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   height: 40px;
   display: flex;
   align-items: flex-end;
   gap: 5px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
+.tab-list::-webkit-scrollbar { display: none; }
 
 .tab {
   height: 36px;
   min-width: 100px;
   max-width: 216px;
-  flex: 0 1 auto;
+  flex: 0 1 216px;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 8px 0 11px;
+  border: 1px solid transparent;
+  border-bottom: 0;
   border-radius: 9px 9px 0 0;
-  color: var(--text-active);
-  background: var(--page-background);
+  color: var(--text-bright);
+  background: rgba(255, 255, 255, 0.075);
   font-size: 12px;
   line-height: 1;
+  cursor: pointer;
 }
+.tab.active {
+  color: var(--text-active);
+  background: var(--page-background);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.tab:focus-visible { outline: 2px solid #8aa5df; outline-offset: -2px; }
 
 .tab-favicon {
   width: 16px;
@@ -288,41 +304,47 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
   opacity: 0.62;
+  cursor: pointer;
 }
+.tab-close:hover { opacity: 1; background: rgba(100, 116, 139, 0.14); }
 
-.tab-close svg {
-  width: 13px;
-  height: 13px;
-  display: block;
-}
-
-/* Белая область сайта. Никакого WEB-содержимого и боковой панели нет. */
+/* Содержимое выбранной вкладки занимает всю рабочую область. */
 .viewport {
+  display: flex;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   background: var(--page-background);
   -webkit-app-region: no-drag;
 }
-
-/* Внутренние страницы настроек перекрывают окно браузера, а не открывают сайт. */
-.settings-backdrop {
-  position: absolute;
-  z-index: 10;
-  inset: 96px 0 0;
+.tab-page {
+  display: none;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--page-background);
 }
-
-.settings-backdrop iframe {
+.tab-page.active { display: block; }
+.tab-page iframe {
   width: 100%;
   height: 100%;
   display: block;
   border: 0;
+  background: var(--page-background);
 }
 
 .settings-button:hover { background: rgba(255, 255, 255, 0.12); }
 /* Шестерёнка не должна выделяться рамкой по клику или фокусу. */
 .settings-button:focus,
 .settings-button:focus-visible { outline: none; box-shadow: none; }
-.is-settings-open .settings-button:not(:hover) { background: rgba(255, 255, 255, 0.075); }

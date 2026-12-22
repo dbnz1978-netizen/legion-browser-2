@@ -30,16 +30,20 @@ async function scenario(){
   const win=await waitFor(async()=>{const w=getMain();return w&&!w.webContents.isLoading()&&w},'не готово главное окно');
   const main=()=>win.webContents.mainFrame;
   const js=code=>main().executeJavaScript(code,true);
+  const settingsFrame=()=>main().framesInSubtree.find(f=>decodeURIComponent(f.url).endsWith('/settings/index.html'));
   const proxy=()=>main().framesInSubtree.find(f=>decodeURIComponent(f.url).endsWith('/proxy/index.html'));
   const pjs=code=>proxy().executeJavaScript(code,true);
-  const ready=async details=>{await waitFor(async()=>!await js('document.querySelector("#settings-backdrop").hidden'),'окно настроек не показано '+details);await waitFor(async()=>proxy()&&await pjs('document.readyState==="complete"&&Boolean(document.getElementById("proxy-summary").textContent)'),'Нет списка прокси');};
+  const ready=async details=>{
+    await waitFor(()=>js('Boolean(document.querySelector(".tab[data-tab-type=settings].active"))'),'вкладка настроек не активна '+details);
+    await waitFor(async()=>settingsFrame()&&proxy()&&await pjs('document.readyState==="complete"&&Boolean(document.getElementById("proxy-summary").textContent)'),'Нет списка прокси');
+  };
   // Адрес читаем при каждом действии: старый Bootstrap/фрейм исчезает при перезагрузке iframe.
   const normal=async()=>{await js('document.querySelector("#settings-button").click();true');await ready(' открыть');};
   const close=async()=>{
-    const available=await js('JSON.stringify({mainReady:document.readyState,back:Boolean(document.querySelector("#settings-back")),frameBack:Boolean(document.querySelector("#settings-page").contentDocument.querySelector("#settings-back")),src:document.querySelector("#settings-page").src,hidden:document.querySelector("#settings-backdrop").hidden,html:document.querySelector("#settings-page").contentDocument.body.innerHTML.slice(0,570)})');
-    finish('BEFORE_CLOSE '+available);
-    await js('document.querySelector("#settings-page").contentDocument.querySelector("#settings-back").click();true');
-    await waitFor(()=>js('document.querySelector("#settings-backdrop").hidden'),'Настройки не закрылись');
+    const frame=settingsFrame();
+    check(Boolean(frame),'Нет страницы настроек во вкладке');
+    await frame.executeJavaScript('document.getElementById("settings-back").click()',true);
+    await waitFor(()=>js('!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active")?.dataset.tabType==="newtab"'),'Вкладка настроек не закрылась или не вернулись на предыдущую вкладку');
   };
   const rows=()=>JSON.parse(fs.readFileSync(file,'utf8')).settings.proxies;
   const editField=async(id,value)=>pjs(`(()=>{const i=document.getElementById(${JSON.stringify(id)});i.value=${JSON.stringify(value)};i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));return i.value;})()`);
@@ -47,7 +51,7 @@ async function scenario(){
   win.webContents.once('did-finish-load',()=>finish('WEB_LOAD'));
   finish('READY_WINDOW '+opened);
   await normal();
-  check(await js('!document.querySelector("#settings-backdrop").hidden'),'Настройки не показаны');
+  check(await js('Boolean(document.querySelector(".tab[data-tab-type=settings].active"))'),'Вкладка настроек не показана');
   check(await pjs('document.getElementById("storage-path").textContent')===file,'Не выведен путь settings.json');
   check(await pjs('document.getElementById("proxy-editor-section").hidden'),'Пустой раздел — формы нет');
   same(await pjs('Array.from(document.querySelectorAll("#proxy-type option")).map(o=>o.value)'),['http','https','socks4','socks5'],'Типы');

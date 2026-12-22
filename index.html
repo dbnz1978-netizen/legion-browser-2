@@ -80,26 +80,25 @@
   </header>
 
   <div class="tabbar" aria-label="Вкладки">
-    <div class="tab-list" aria-label="Панель вкладок">
-      <div class="tab active">
+    <div class="tab-list" id="tab-list" role="tablist" aria-label="Панель вкладок">
+      <div class="tab active" id="tab-home" role="tab" aria-selected="true" tabindex="0"
+           data-tab-id="home" data-tab-type="newtab" aria-controls="page-home">
         <span class="tab-favicon" aria-hidden="true">Л</span>
         <span class="tab-title">Новая вкладка</span>
-        <span class="tab-close" title="Закрыть вкладку" aria-label="Закрыть вкладку">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </span>
+        <button class="tab-close" type="button" data-tab-close title="Закрыть вкладку" aria-label="Закрыть вкладку">×</button>
       </div>
     </div>
-    <span class="new-tab" title="Новая вкладка" aria-label="Новая вкладка">
+    <button class="new-tab" id="new-tab" type="button" title="Новая вкладка" aria-label="Новая вкладка">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
         <path d="M12 5v14M5 12h14"/>
       </svg>
-    </span>
+    </button>
   </div>
 
-  <main class="viewport" aria-label="Поле браузера"></main>
-  <section class="settings-backdrop" id="settings-backdrop" aria-label="Настройки" hidden>
-    <iframe id="settings-page" title="Настройки ЛЕГИОН-2" tabindex="-1"></iframe>
-  </section>
+  <main class="viewport" id="tab-viewport" aria-label="Содержимое вкладки">
+    <section class="tab-page active" id="page-home" role="tabpanel" data-tab-page="home"
+             data-tab-type="newtab" aria-label="Новая вкладка"></section>
+  </main>
   <script src="src/renderer/window.cjs"></script>
 </body>
 </html>

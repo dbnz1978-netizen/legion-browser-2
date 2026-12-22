@@ -11,11 +11,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 test('окно: сетка, шестерёнка, «Поиск», белая область и разворачивание', async () => {
   const file=path.join(tmp,'result.txt');
   const worker=path.join(tmp,'capture.cjs');
-  const inspectOverlay = () => {
-    const area=document.querySelector('#settings-backdrop');
-    return {visible:!area.hidden,frame:area.querySelector('iframe').getBoundingClientRect().toJSON(),buttonDisabled:Array.from(document.querySelectorAll('.window-control[data-window-action]')).every(b=>b.disabled)};
+  const inspectSettingsTab = () => {
+    const tab=document.querySelector('.tab[data-tab-type="settings"]');
+    const page=document.querySelector('.tab-page[data-tab-type="settings"]');
+    const frame=page?.querySelector('iframe');
+    return {exists:Boolean(tab),active:tab?.getAttribute('aria-selected')==='true',
+      frame:frame?.getBoundingClientRect().toJSON(),
+      windowControlsEnabled:Array.from(document.querySelectorAll('.window-control[data-window-action]')).every(b=>!b.disabled)};
   };
-  const overlayScript=`(${inspectOverlay.toString()})()`;
+  const settingsTabScript=`(${inspectSettingsTab.toString()})()`;
   fs.writeFileSync(worker, `'use strict';
     const {app,ipcMain}=require('electron');
     const fs=require('node:fs');
@@ -48,7 +52,7 @@ test('окно: сетка, шестерёнка, «Поиск», белая о�
         plusMargin:getComputedStyle(document.querySelector('.new-tab')).marginBottom,plusAlign:getComputedStyle(document.querySelector('.tabbar')).alignItems,
         gripHint:g.getAttribute('title'),gripBorder:getComputedStyle(g).borderTopWidth,gripBG:getComputedStyle(g).backgroundColor,gripShadow:getComputedStyle(g).boxShadow,clickThrough:getComputedStyle(g).pointerEvents,
         search:getComputedStyle(document.querySelector('.search-button')).backgroundImage,buttonText:document.querySelector('.search-button').textContent,
-        forms:document.querySelectorAll('input,form,textarea,iframe').length,api:typeof require+':'+typeof process,settingsButton:B('#settings-button'),settingsPanelHidden:document.querySelector('#settings-backdrop').hidden};
+        forms:document.querySelectorAll('input,form,textarea,iframe').length,api:typeof require+':'+typeof process,settingsButton:B('#settings-button'),settingsTabCount:document.querySelectorAll('.tab[data-tab-type="settings"]').length};
       })()\`);
       const before=await measure();
       if(before.tabbar[1]!==56||before.tabbar[3]!==40||before.tab[3]!==36||before.plus[2]!==30||before.plus[3]!==30||before.plusIcon[2]!==15)throw Error('Неверный размер панели/вкладки/плюса: '+JSON.stringify(before));
@@ -67,7 +71,7 @@ test('окно: сетка, шестерёнка, «Поиск», белая о�
       if(!before.searchIn||before.searchBox[2]<55||before.searchBox[2]>80||before.searchBox[3]!==34||before.addressBox[2]<590||before.inside<3||before.inside>8||before.searchBG==='none')throw Error('«Поиск» не в поле или неверное оформление; '+JSON.stringify({inside:before.inside,search:before.searchBox,address:before.addressBox}));
       if(before.buttonText!=='Поиск'||before.searchBG!=='linear-gradient(rgb(51, 52, 119) 0%, rgb(31, 39, 87) 100%)')throw Error('Не тот тёмно-синий цвет или текст');
       if(before.grip[0]<0||before.grip[1]<0||before.grip[0]+before.grip[2]>1440||before.points.some(([x,y])=>x<0||y<0||x>20||y>20))throw Error('Ручка вне окна');
-      if(before.white[2]!==1440||before.white[3]!==784||before.white[1]!==96||before.forms!==1||before.settingsPanelHidden!==true||before.api!=='undefined:undefined')throw Error('Неожиданные элементы или небезопасный контекст');
+      if(before.white[2]!==1440||before.white[3]!==784||before.white[1]!==96||before.forms!==0||before.settingsTabCount!==0||before.api!=='undefined:undefined')throw Error('Неожиданные элементы или небезопасный контекст');
       if(before.settingsButton[2]!==38||before.settingsButton[3]!==38||before.settingsButton[0]<before.grip[0]+before.grip[2])throw Error('Изменилась кнопка настроек');
       if(before.max!=='Развернуть'||before.icons.join(',')!=='window-icon-maximize')throw Error('Сломана иконка разворота');
       await win.webContents.executeJavaScript('legionWindow.toggleMaximize()');await pause(550);
@@ -81,11 +85,12 @@ test('окно: сетка, шестерёнка, «Поиск», белая о�
       if(restored.max!=='Развернуть'||restored.icons.join(',')!=='window-icon-maximize'||restored.white[2]!==1440||restored.white[3]!==784||restored.plusX!==before.plusX)throw Error('Не вернулось обычное состояние');
       try { await win.webContents.executeJavaScript('void document.querySelector("#settings-button").click()'); } catch(e) { result({buttonError:e.message}); throw e; }
       await pause(500);
-      const overlay=await win.webContents.executeJavaScript(${JSON.stringify(overlayScript)});
-      if(!overlay.visible||overlay.frame.width!==1440||overlay.frame.y!==96||overlay.frame.height!==784||!overlay.buttonDisabled)throw Error('Окно внутренних настроек неправильно открывается');
-      await win.webContents.executeJavaScript('document.querySelector("#settings-page").contentDocument.querySelector("#settings-back").click()');await pause(350);
-      const closed=await win.webContents.executeJavaScript('document.querySelector("#settings-backdrop").hidden && Array.from(document.querySelectorAll(".window-control[data-window-action]")).every(b=>!b.disabled)');
-      if(!closed)throw Error('Не закрылись настройки или не разблокировались кнопки окна');
+      await pause(250);
+      const settingsTab=await win.webContents.executeJavaScript(${JSON.stringify(settingsTabScript)});
+      if(!settingsTab.exists||!settingsTab.active||settingsTab.frame.width!==1440||settingsTab.frame.y!==96||settingsTab.frame.height!==784||!settingsTab.windowControlsEnabled)throw Error('Настройки не открылись в отдельной вкладке');
+      await win.webContents.executeJavaScript('document.querySelector(".tab[data-tab-type=settings] iframe").contentDocument.querySelector("#settings-back").click()');await pause(350);
+      const closed=await win.webContents.executeJavaScript('!document.querySelector(".tab[data-tab-type=settings]") && document.querySelector(".tab.active").dataset.tabType==="newtab"');
+      if(!closed)throw Error('Не закрылась вкладка настроек или не вернулись к предыдущей вкладке');
       app.exit(0);
     }).catch(e=>{result({error:e.message});app.exit(1);});
   `);

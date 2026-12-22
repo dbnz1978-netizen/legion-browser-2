@@ -1,10 +1,29 @@
 'use strict';
 
 (() => {
-  const host = document.querySelector('.header'), controls = Array.from(document.querySelectorAll('.window-control[data-window-action]'));
-  const settings = document.getElementById('settings-button'), panel = document.getElementById('settings-backdrop'), frame = document.getElementById('settings-page');
+  const controls = Array.from(document.querySelectorAll('.window-control[data-window-action]'));
+  const settingsButton = document.getElementById('settings-button');
+  const tabList = document.getElementById('tab-list');
+  const viewport = document.getElementById('tab-viewport');
+  const newTabButton = document.getElementById('new-tab');
   const actions = globalThis.legionWindow;
-  if (!actions || !settings || !panel || !frame || controls.length !== 3) throw Error('Недоступно управление окном или настройки.');
+
+  if (!actions || !settingsButton || !tabList || !viewport || !newTabButton ||
+      controls.length !== 3 || !document.getElementById('tab-home') ||
+      !document.getElementById('page-home')) {
+    throw Error('Недоступно управление окном или вкладками.');
+  }
+
+  const tabs = new Map();
+  let activeTabId = 'home';
+  let tabSequence = 0;
+
+  tabs.set('home', {
+    id: 'home',
+    type: 'newtab',
+    tab: document.getElementById('tab-home'),
+    page: document.getElementById('page-home')
+  });
 
   const reportMaximized = maximized => {
     const button = controls.find(control => control.dataset.windowAction === 'toggle-maximize');
@@ -12,63 +31,167 @@
     button.querySelector('.window-icon-maximize').style.display = maximized ? 'none' : 'block';
     button.querySelector('.window-icon-restore').style.display = maximized ? 'block' : 'none';
     const label = maximized ? 'Восстановить' : 'Развернуть';
-    button.title = label; button.setAttribute('aria-label', label);
-  };
-  const command = name => {
-    try { return actions[name](); }
-    catch (error) { console.error('Ошибка моста окна', error); }
-  };
-  const open = () => {
-    if (!panel.hidden) return;
-    panel.hidden = false;
-    settings.setAttribute('aria-pressed', 'true');
-    // У выбранного элемента забрать фокус до изменения inert; он не возвращает рамку.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    host.querySelectorAll('.address,.tabbar,.nav,.window-controls').forEach(element => { element.inert = true; });
-    for (const control of controls) { control.disabled = true; control.classList.add('is-disabled'); }
-    host.classList.add('is-settings-open');
-    if (!frame.src) frame.src = new URL('settings/index.html', location.href).href;
-    // Фокус передаётся текущему документу iframe; ожидание load поздно для готового документа.
-    const focus = () => frame.contentWindow?.focus();
-    if (!frame.contentWindow?.location.href || frame.contentWindow.location.href === 'about:blank') frame.addEventListener('load', focus, { once:true });
-    else focus();
-  };
-  const close = () => {
-    if (panel.hidden) return;
-    panel.hidden = true;
-    settings.setAttribute('aria-pressed', 'false');
-    host.querySelectorAll('.address,.tabbar,.nav,.window-controls').forEach(element => { element.inert = false; });
-    for (const control of controls) { control.disabled = false; control.classList.remove('is-disabled'); }
-    host.classList.remove('is-settings-open');
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    button.title = label;
+    button.setAttribute('aria-label', label);
   };
 
-  settings.addEventListener('click', () => {
-    if (panel.hidden) open();
-    else command('closeSettings');
+  const command = name => {
+    try {
+      return actions[name]();
+    } catch (error) {
+      console.error('Ошибка управления окном', error);
+      return undefined;
+    }
+  };
+
+  const activateTab = id => {
+    if (!tabs.has(id)) return;
+    activeTabId = id;
+    for (const [tabId, item] of tabs) {
+      const active = tabId === id;
+      item.tab.classList.toggle('active', active);
+      item.tab.setAttribute('aria-selected', String(active));
+      item.tab.tabIndex = active ? 0 : -1;
+      item.page.classList.toggle('active', active);
+      item.page.setAttribute('aria-hidden', String(!active));
+    }
+  };
+
+  const createTab = type => {
+    const id = 'tab-' + (++tabSequence);
+    const isSettings = type === 'settings';
+    const title = isSettings ? 'Настройки' : 'Новая вкладка';
+
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.id = id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', 'false');
+    tab.tabIndex = -1;
+    tab.dataset.tabId = id;
+    tab.dataset.tabType = type;
+
+    const favicon = document.createElement('span');
+    favicon.className = 'tab-favicon';
+    favicon.setAttribute('aria-hidden', 'true');
+    favicon.textContent = isSettings ? '⚙' : 'Л';
+
+    const label = document.createElement('span');
+    label.className = 'tab-title';
+    label.textContent = title;
+
+    const close = document.createElement('button');
+    close.className = 'tab-close';
+    close.type = 'button';
+    close.dataset.tabClose = '';
+    close.title = 'Закрыть вкладку';
+    close.setAttribute('aria-label', 'Закрыть вкладку ' + title);
+    close.textContent = '×';
+
+    tab.append(favicon, label, close);
+
+    const page = document.createElement('section');
+    page.className = 'tab-page';
+    page.id = 'page-' + id;
+    page.setAttribute('role', 'tabpanel');
+    page.dataset.tabPage = id;
+    page.dataset.tabType = type;
+    page.setAttribute('aria-label', title);
+    page.setAttribute('aria-hidden', 'true');
+
+    if (isSettings) {
+      const frame = document.createElement('iframe');
+      frame.className = 'tab-frame';
+      frame.title = 'Настройки ЛЕГИОН-2';
+      frame.setAttribute('aria-label', 'Страница настроек ЛЕГИОН-2');
+      frame.src = new URL('settings/index.html', location.href).href;
+      page.append(frame);
+    }
+
+    tabs.set(id, { id, type, tab, page });
+    tabList.append(tab);
+    viewport.append(page);
+    activateTab(id);
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return id;
+  };
+
+  const closeTab = id => {
+    const item = tabs.get(id);
+    if (!item) return;
+
+    const wasActive = activeTabId === id;
+    const oldIndex = Array.from(tabList.children).indexOf(item.tab);
+    item.tab.remove();
+    item.page.remove();
+    tabs.delete(id);
+
+    if (wasActive) {
+      const remaining = Array.from(tabs.values());
+      if (remaining.length === 0) {
+        createTab('newtab');
+      } else {
+        const next = remaining[Math.min(Math.max(oldIndex, 0), remaining.length - 1)];
+        activateTab(next.id);
+      }
+    }
+  };
+
+  const openSettingsTab = () => {
+    // Настройки — одна служебная вкладка: повторное нажатие шестерёнки
+    // возвращает к ней, а не создаёт дубликаты с одинаковым содержимым.
+    const existing = Array.from(tabs.values()).find(item => item.type === 'settings');
+    if (existing) activateTab(existing.id);
+    else createTab('settings');
+  };
+
+  const closeActiveSettingsTab = () => {
+    const current = tabs.get(activeTabId);
+    if (current && current.type === 'settings') closeTab(current.id);
+  };
+
+  tabList.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const closeButton = event.target.closest('[data-tab-close]');
+    if (closeButton) {
+      const tab = closeButton.closest('.tab[data-tab-id]');
+      if (tab) closeTab(tab.dataset.tabId);
+      return;
+    }
+    const tab = event.target.closest('.tab[data-tab-id]');
+    if (tab) activateTab(tab.dataset.tabId);
   });
+
+  tabList.addEventListener('keydown', event => {
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest('.tab[data-tab-id]');
+    if (!tab || event.target.closest('[data-tab-close]')) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      activateTab(tab.dataset.tabId);
+    } else if (event.key === 'Delete') {
+      event.preventDefault();
+      closeTab(tab.dataset.tabId);
+    }
+  });
+
+  settingsButton.addEventListener('click', openSettingsTab);
+  newTabButton.addEventListener('click', () => createTab('newtab'));
+
   for (const control of controls) {
     control.addEventListener('click', () => {
-      if (!panel.hidden) return;
       const kind = control.dataset.windowAction;
       if (kind === 'minimize') command('minimize');
-      else if (kind === 'toggle-maximize') Promise.resolve(command('toggleMaximize')).then(result => reportMaximized(Boolean(result?.maximized)));
-      else if (kind === 'close') command('close');
+      else if (kind === 'toggle-maximize') {
+        Promise.resolve(command('toggleMaximize')).then(result => {
+          reportMaximized(Boolean(result?.maximized));
+        });
+      } else if (kind === 'close') {
+        command('close');
+      }
     });
   }
+
   actions.onMaximized(reportMaximized);
-  actions.onCloseSettings(close);
-  // Обработчик на дочерней кнопке срабатывает в том же документе, без зависимости от IPC.
-  // Клавиатура при открытой внутренней странице обрабатывает сама вложенная страница.
-  window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !panel.hidden && !event.isComposing) {
-      event.preventDefault();
-      close();
-    }
-  }, true);
-  frame.addEventListener('load', () => {
-    const backButton = frame.contentDocument?.getElementById('settings-back');
-    backButton?.addEventListener('click', close);
-  });
-  if (frame.contentDocument?.readyState === 'complete') frame.contentDocument.getElementById('settings-back')?.addEventListener('click', close);
+  actions.onCloseSettings(closeActiveSettingsTab);
 })();
