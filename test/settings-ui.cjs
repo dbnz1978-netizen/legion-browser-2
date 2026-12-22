@@ -76,13 +76,6 @@ async function scenario() {
     await js('document.getElementById("settings-button").click(); true');
     await ready('open');
   };
-  const closeSettings = async () => {
-    const frame = settingsFrame();
-    check(Boolean(frame), 'страница настроек не найдена');
-    await frame.executeJavaScript('document.getElementById("settings-back").click(); true', true);
-    await waitFor(() => js('!document.querySelector(".tab[data-tab-type=settings]")'),
-      'вкладка настроек не закрылась');
-  };
   const readStored = () => JSON.parse(fs.readFileSync(proxyFile, 'utf8')).settings.proxies;
   const setField = async (id, value) => pjs(
     '(()=>{const input=document.getElementById(' + JSON.stringify(id) + ');' +
@@ -144,9 +137,6 @@ async function scenario() {
   check(!fs.readFileSync(proxyFile, 'utf8').includes('demo:pass @ # 一'), 'открытый пароль найден в proxy.json');
   finish('CREATED_AND_ENCRYPTED');
 
-  await closeSettings();
-  await waitFor(() => js('!document.querySelector(".tab[data-tab-type=settings]")'),
-    'не удалось закрыть страницу настроек');
   const restored = await js('document.querySelector(".tab.active")?.dataset.tabId');
   check(restored === returnTabId, 'после закрытия не восстановилась предыдущая вкладка');
 

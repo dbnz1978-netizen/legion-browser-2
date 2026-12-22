@@ -45,7 +45,7 @@
       path,
       navigate(id) {
         const route = byId.get(id);
-        if (!route || route.enabled === false) return false;
+        if (!route || path(id).some(item => item.enabled === false)) return false;
         onNavigate(id);
         return true;
       }

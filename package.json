@@ -81,5 +81,9 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "allowScripts": {
+    "electron@45.6.1": true,
+    "electron-winstaller@5.4.0": true
   }
 }

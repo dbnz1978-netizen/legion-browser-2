@@ -43,10 +43,12 @@ test('недоступные маршруты не принимают перех
   const calls = [];
   const router = createRouter([
     { id: 'proxy', parentId: null, title: 'Прокси', enabled: true },
-    { id: 'appearance', parentId: null, title: 'Внешний вид', enabled: false }
+    { id: 'appearance', parentId: null, title: 'Внешний вид', enabled: false },
+    { id: 'appearance-theme', parentId: 'appearance', title: 'Темы', enabled: true }
   ], id => calls.push(id));
   assert.equal(router.navigate('proxy'), true);
   assert.equal(router.navigate('appearance'), false);
+  assert.equal(router.navigate('appearance-theme'), false, 'вложенный маршрут недоступен, если родитель отключён');
   assert.equal(router.navigate('unknown'), false);
   assert.deepEqual(calls, ['proxy']);
 });

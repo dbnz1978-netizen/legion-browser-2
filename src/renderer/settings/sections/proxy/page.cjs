@@ -211,11 +211,28 @@
       renderRows();
     }
 
+    let busyControls = null;
+    function setBusy(busy) {
+      if (busy) {
+        if (busyControls) return;
+        busyControls = Array.from(root.querySelectorAll('button, input, select, textarea'))
+          .map(control => ({ control, disabled: control.disabled }));
+        for (const item of busyControls) item.control.disabled = true;
+        return;
+      }
+      if (!busyControls) return;
+      for (const item of busyControls) {
+        if (item.control.isConnected) item.control.disabled = item.disabled;
+      }
+      busyControls = null;
+    }
+
     renderRows();
     return {
       getData,
       prepareSave,
       setSavedData,
+      setBusy,
       destroy() { root.replaceChildren(); }
     };
   }

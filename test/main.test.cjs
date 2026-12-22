@@ -19,7 +19,7 @@ test('исходники демо и локальный бандл', async () =>
   assert.match(html, /<span class="window-drag-grip" title="Перетащить" role="img" aria-label="Перетащить">/);
   assert.match(html, /<button class="search-button" type="button" title="[^"]+">Поиск<\/button>/);
   assert.ok(html.indexOf('class="address-placeholder"') < html.indexOf('class="search-button"'));
-  assert.ok(html.indexOf('class="search-button"') < html.indexOf('</div>\n\n    <div class="header-right">'));
+  assert.ok(html.indexOf('class="search-button"') < html.indexOf('class="header-right"'));
   assert.ok(html.lastIndexOf('class="new-tab"')>html.indexOf('class="tab-list"'),'Плюс стоит после вкладки');
   assert.ok(html.lastIndexOf('class="new-tab"')<html.indexOf('class="viewport"'));
   const gripBlock = css.match(/\.window-drag-grip \{[\s\S]*?\}/)[0];
@@ -57,5 +57,6 @@ test('исходники демо и локальный бандл', async () =>
   assert.match(settingsApp, /loadSection/);
   assert.match(settingsApp, /saveSection/);
   assert.match(settingsApp, /beforeClose/);
+  assert.match(settingsApp, /setBusy/);
   assert.match(settingsCss, /\.settings-button--primary/);
 });

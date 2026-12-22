@@ -18,6 +18,7 @@
   const notification = window.LegionSettingsNotification.create($('settings-notification'));
 
   const router = window.LegionSettingsRouter.createRouter(routes, id => { void navigate(id); });
+  const isRouteAvailable = route => Boolean(route && router.path(route.id).every(item => item.enabled !== false));
   const saveBar = window.LegionSettingsSaveBar.create({
     button: $('save-settings'),
     label: $('save-status'),
@@ -52,7 +53,7 @@
     const nav = $('settings-nav');
     nav.replaceChildren();
     let lastGroup = null;
-    for (const route of routes.filter(item => item.moduleId && item.enabled)) {
+    for (const route of routes.filter(item => item.moduleId && isRouteAvailable(item))) {
       if (route.group && route.group !== lastGroup) {
         const heading = document.createElement('div');
         heading.className = 'settings-nav__group';
@@ -62,7 +63,7 @@
       }
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'settings-nav__item';
+      button.className = route.parentId ? 'settings-nav__item settings-nav__item--nested' : 'settings-nav__item';
       button.textContent = route.title;
       button.dataset.routeId = route.id;
       button.addEventListener('click', () => { void router.navigate(route.id); });
@@ -103,8 +104,9 @@
   }
 
   async function navigate(routeId) {
+    if (saving) return false;
     const route = router.get(routeId);
-    if (!route || !route.enabled || !route.moduleId) return false;
+    if (!route || !route.moduleId || !isRouteAvailable(route)) return false;
     if (activeRoute?.id === route.id) return true;
     if (activeRoute && isDirty(sectionState(activeRoute.sectionId))) {
       const choice = await unsavedDialog.ask();
@@ -161,6 +163,7 @@
     const payload = activeInstance?.getData ? activeInstance.getData() : state.draft;
     state.draft = payload;
     saving = true;
+    activeInstance?.setBusy?.(true);
     renderSaveBar();
     try {
       const result = await bridge.saveSection(activeRoute.sectionId, payload);
@@ -179,12 +182,14 @@
       notify(error.message || 'Не удалось сохранить настройки.', true);
       return false;
     } finally {
+      activeInstance?.setBusy?.(false);
       saving = false;
       renderSaveBar(Boolean(state.error));
     }
   }
 
   async function beforeClose() {
+    if (saving) return false;
     if (!activeRoute || !isDirty(sectionState(activeRoute.sectionId))) return true;
     const choice = await unsavedDialog.ask();
     if (choice === 'stay') return false;
@@ -223,5 +228,5 @@
   });
 
   renderNavigation();
-  void navigate(routes.find(route => route.moduleId && route.enabled)?.id);
+  void navigate(routes.find(route => route.moduleId && isRouteAvailable(route))?.id);
 })();
