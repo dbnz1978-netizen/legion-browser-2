@@ -122,7 +122,7 @@ async function scenario() {
   assert.equal(uiState.saveDisabled, true, 'Загруженное состояние должно быть чистым');
 
   console.log('Windows DPAPI migration passed: source verified, backup decrypts, new proxy.json contains encrypted password only.');
-  win.close();
+  win.destroy();
   await pause(300);
   app.quit();
 }
